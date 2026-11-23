@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, fonts } from './design/tokens';
 
 export function Screen({ children }: PropsWithChildren) {
   return (
@@ -37,21 +38,21 @@ export function errorMessage(error: unknown) {
 
 export const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: '#faf9f6' },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flexGrow: 1, padding: 20 },
   column: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: 16 },
-  title: { fontSize: 30, fontWeight: '700', color: '#29263d' },
-  subtitle: { fontSize: 16, lineHeight: 24, color: '#585466' },
-  label: { fontSize: 16, fontWeight: '600', color: '#29263d' },
-  input: { borderWidth: 1, borderColor: '#aaa6b6', backgroundColor: '#fff', borderRadius: 12, padding: 14, fontSize: 17, color: '#29263d' },
+  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink },
+  subtitle: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 24, color: '#62695f' },
+  label: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  input: { fontFamily: fonts.sans, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', borderRadius: 9, padding: 14, fontSize: 16, color: colors.ink },
   editor: { minHeight: 200, textAlignVertical: 'top' },
-  button: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 12, padding: 12, backgroundColor: '#55458d' },
-  buttonText: { fontSize: 16, fontWeight: '600', color: '#fff' },
-  secondary: { backgroundColor: '#eeebf4' },
-  secondaryText: { color: '#403567' },
+  button: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 9, padding: 12, backgroundColor: colors.green },
+  buttonText: { fontFamily: fonts.medium, fontSize: 15, color: '#fff' },
+  secondary: { backgroundColor: colors.soft },
+  secondaryText: { color: '#465a39' },
   destructive: { backgroundColor: '#a32d35' },
   dim: { opacity: 0.5 },
-  message: { fontSize: 15, lineHeight: 22, color: '#403567' },
+  message: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: '#465a39' },
   error: { color: '#9c2730' },
-  card: { padding: 16, borderWidth: 1, borderColor: '#ddd9e5', borderRadius: 12, gap: 8, backgroundColor: '#fff' },
+  card: { padding: 16, borderWidth: 1, borderColor: colors.line, borderRadius: 12, gap: 8, backgroundColor: '#fff' },
 });

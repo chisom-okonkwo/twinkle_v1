@@ -93,7 +93,7 @@ export function NoteContextPanel({ userId, note, noteDirty, disabled, onDirty, o
   function reloadContext() { setConfirmReload(false); setEditing(false); onDirty(false); setError(null); void refresh(); }
   return <View style={{ gap: 10, marginTop: 16 }}>
     <Text style={styles.label}>A little context</Text>
-    {!data ? <><Message text={visibleError} error />{!visibleError ? <ActivityIndicator accessibilityLabel="Loading note context" color="#55458d" /> : <TextAction title="Reload context" onPress={() => void refresh()} />}</> : <>
+    {!data ? <><Message text={visibleError} error />{!visibleError ? <ActivityIndicator accessibilityLabel="Loading note context" color="#465a39" /> : <TextAction title="Reload context" onPress={() => void refresh()} />}</> : <>
       {noteDirty ? <Text style={noteStyles.meta}>Save your note changes to refresh generated context.</Text> : null}
       {current && ['pending', 'processing'].includes(row!.status) ? <Text style={noteStyles.meta}>Context is being prepared. Your note is already saved.</Text> : null}
       {current && ['pending', 'processing'].includes(row!.status) ? <TextAction title="Refresh context" disabled={locked} onPress={() => void refresh()} /> : null}

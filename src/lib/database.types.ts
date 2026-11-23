@@ -998,6 +998,14 @@ export type Database = {
         }
         Returns: Json
       }
+      read_note_collection: {
+        Args: {
+          media_filter?: string
+          page_offset?: number
+          search_text?: string
+        }
+        Returns: Json
+      }
       read_note_theme_members: {
         Args: { page_offset?: number; period?: string; target_id: string }
         Returns: Json

@@ -68,7 +68,7 @@ function ImportNotes() {
   const ready = items.filter(item => item.status === 'ready').length;
   const retry = items.some(item => (item.status === 'failed' || item.status === 'ready') && item.draft);
   return <Screen>
-    <TextAction title="Back to notes" onPress={() => router.back()} disabled={Boolean(busy)} />
+    <TextAction title="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/settings')} disabled={Boolean(busy)} />
     <Text accessibilityRole="header" style={styles.title}>Bring your thoughts along</Text>
     <Text style={styles.subtitle}>Choose text (.txt), Markdown (.md), or Google Keep (.json or .html) files. When both Keep formats are selected, JSON is used once.</Text>
     <Text style={styles.subtitle}>Up to 20 files, 256 KB per file and 2 MB per batch. Context analysis is available when you open a note; importing won’t start AI processing.</Text>

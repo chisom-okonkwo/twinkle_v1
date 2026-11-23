@@ -1,0 +1,26 @@
+export const colors = {
+  ink: "#333830",
+  muted: "#808475",
+  faint: "#a0a494",
+  canvas: "#faf9f6",
+  white: "#ffffff",
+  line: "#e8e6dd",
+  accent: "#e9edde",
+  green: "#58634a",
+  soft: "#f2f1ec",
+  library: "#f5f5f4",
+  editor: "#f7f7f5",
+  lilac: "#eeebf3",
+  lilacInk: "#4d4358",
+  paper: "#f7f2e6",
+};
+export const fonts = {
+  sans: "DMSans",
+  medium: "DMSansMedium",
+  semibold: "DMSansSemiBold",
+  bold: "DMSansBold",
+  serif: "Lora",
+  serifMedium: "LoraMedium",
+  serifSemibold: "LoraSemiBold",
+  italic: "LoraItalic",
+};

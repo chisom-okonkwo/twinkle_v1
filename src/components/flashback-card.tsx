@@ -4,7 +4,7 @@ import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import { Message, errorMessage, styles } from './ui';
 import { TextAction, noteStyles } from './note-ui';
 import { refreshFlashback, recallRepository, type Flashback } from '../lib/recall';
-export function FlashbackCard({ userId }: { userId: string }) {
+export function FlashbackCard({ userId, showPreferences = true }: { userId: string; showPreferences?: boolean }) {
   const [item, setItem] = useState<Flashback | null>(null),
     [loading, setLoading] = useState(false),
     [error, setError] = useState<string | null>(null);
@@ -55,10 +55,10 @@ export function FlashbackCard({ userId }: { userId: string }) {
     }
   }
   return (
-    <View style={[styles.card, { backgroundColor: '#f1eef7', gap: 8 }]}>
+    <View style={[styles.card, { backgroundColor: '#eef0e9', gap: 8 }]}>
       <Text style={noteStyles.eyebrow}>A THOUGHT TO REVISIT</Text>
       {loading && !item ? (
-        <ActivityIndicator accessibilityLabel="Looking for a flashback" color="#55458d" />
+        <ActivityIndicator accessibilityLabel="Looking for a flashback" color="#465a39" />
       ) : null}
       {item ? (
         <>
@@ -78,7 +78,7 @@ export function FlashbackCard({ userId }: { userId: string }) {
       ) : null}
       <Message text={error} error />
       {error ? <TextAction title="Retry flashbacks" disabled={loading} onPress={() => void load()} /> : null}
-      <TextAction title="Flashback preferences" onPress={() => router.navigate('/recall-settings')} />
+      {showPreferences ? <TextAction title="Flashback preferences" onPress={() => router.navigate('/recall-settings')} /> : null}
     </View>
   );
 }

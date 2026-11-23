@@ -1,6 +1,8 @@
 import { CaptureConnectionsProvider } from '../providers/capture-connections-provider';
 import { Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { stillFonts } from '../components/design/still-fonts';
 import { ActivityIndicator, Text } from 'react-native';
 
 import { Screen, styles } from '../components/ui';
@@ -34,6 +36,9 @@ function Routes() {
         </Stack.Protected>
         <Stack.Protected guard={Boolean(session)}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="notes" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="vibe" />
           <Stack.Screen name="note" />
           <Stack.Screen name="search" />
           <Stack.Screen name="discover" />
@@ -50,10 +55,11 @@ function Routes() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(stillFonts);
   return (
     <AuthProvider>
       <StatusBar style="dark" />
-      <Routes />
+      {fontsLoaded || fontError ? <Routes /> : <Screen><ActivityIndicator accessibilityLabel="Opening your space" /></Screen>}
     </AuthProvider>
   );
 }

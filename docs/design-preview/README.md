@@ -2,7 +2,7 @@
 
 A screen-first direction based on the three reference image files supplied on November 7, 2026.
 
-Open `/preview` in the Expo app, or choose **Explore the new design** from the existing notes home or sign-in screen. For the running local web preview, visit [Twinkle preview](http://localhost:8082/preview). To start it again at this address, run `npm run web -- --port 8082`.
+Open `/preview` in the Expo app, or choose **Explore the new design** from sign-in. For the local web preview, visit [Twinkle preview](http://localhost:8082/preview). To start it at this address, run `npm run web -- --port 8082`. The live app now applies this direction to real notes; see the [live makeover guide](../UI-MAKEOVER.md).
 
 The preview uses sample notes held in memory. Reloading resets them. It does not read or write account notes, request media permissions, record sound, or run discovery services. Calendar opens to November 2026 so its example dates match the sample notes. The original application routes and backend remain available.
 

@@ -6,6 +6,7 @@ import { ActivityIndicator, AppState, Image, Platform, Text, TextInput, View } f
 import { type CaptureAsset, type CaptureDraft, type CaptureKind, type CaptureRecord, discardDraft, downloadSource, localAsset, MAX_RECORDING_SECONDS, processCapture, prepareCapture, removeLocalAsset, sourceUrl, stageCapture, unfinishedCaptures } from '../lib/captures';
 import { Confirmation, noteStyles, TextAction } from './note-ui';
 import { Action, errorMessage, Message, styles } from './ui';
+import { colors, IconButton } from './design/primitives';
 
 export function AudioPreview({ uri, onRetry }: { uri: string; onRetry: () => void }) {
   const player = useAudioPlayer(uri, { updateInterval: 250 });
@@ -29,8 +30,11 @@ export function AudioPreview({ uri, onRetry }: { uri: string; onRetry: () => voi
     finally { setStarting(false); }
   }
   return <View style={{ gap: 8 }}>
-    <Text style={noteStyles.meta}>{Math.floor(status.currentTime)}s / {Math.floor(status.duration)}s</Text>
-    <Action secondary title={!status.isLoaded ? 'Loading audio…' : status.playing ? 'Pause recording' : 'Play recording'} disabled={!status.isLoaded || starting} onPress={() => void togglePlayback()} />
+    <View style={{ backgroundColor: '#2d3530', borderRadius: 15, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <IconButton name={status.playing ? 'pause' : 'play'} label={!status.isLoaded ? 'Loading audio' : status.playing ? 'Pause recording' : 'Play recording'} disabled={!status.isLoaded || starting} onPress={() => void togglePlayback()} style={{ backgroundColor: colors.white, width: 36, height: 36 }} size={18} />
+      <View accessibilityRole="progressbar" accessibilityLabel="Recording playback progress" accessibilityValue={{ min: 0, max: 100, now: status.duration > 0 ? Math.round(status.currentTime / status.duration * 100) : 0 }} style={{ flex: 1, height: 4, backgroundColor: '#768370', borderRadius: 3 }}><View style={{ width: `${Math.min(100, status.duration > 0 ? status.currentTime / status.duration * 100 : 0)}%`, height: 4, backgroundColor: colors.accent, borderRadius: 3 }} /></View>
+      <Text style={{ color: colors.white, fontSize: 11, fontVariant: ['tabular-nums'] }}>{Math.floor(status.currentTime / 60)}:{String(Math.floor(status.currentTime % 60)).padStart(2, '0')} / {Math.floor(status.duration / 60)}:{String(Math.floor(status.duration % 60)).padStart(2, '0')}</Text>
+    </View>
     <Message text={error ?? (status.error ? 'Playback failed. Reload the source and try again.' : null)} error />
     {error || status.error ? <TextAction title="Reload audio" onPress={onRetry} /> : null}
   </View>;
@@ -53,7 +57,7 @@ export function SourcePreview({ kind, uri }: { kind: string; uri: string }) {
   }, [kind, uri, remote, retry]);
   const source = remote ? cached?.uri : uri;
   if (error) return <><Message text={error} error /><TextAction title="Retry source preview" onPress={retryPreview} /></>;
-  if (!source) return <ActivityIndicator accessibilityLabel="Downloading private source" color="#55458d" />;
+  if (!source) return <ActivityIndicator accessibilityLabel="Downloading private source" color="#465a39" />;
   return kind === 'image' ? <Image key={`${source}-${retry}`} source={{ uri: source }} onError={() => setError('The photo could not be displayed. Reload the source and try again.')} accessibilityLabel="Source photograph" resizeMode="contain" style={{ width: '100%', height: 240, borderRadius: 12 }} /> : <AudioPreview key={`${source}-${retry}`} uri={source} onRetry={retryPreview} />;
 }
 
@@ -227,7 +231,7 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
       {processing ? <TextAction title="Stop waiting" onPress={() => cancel.current?.abort()} /> : null}
       <TextAction title="Discard source" destructive disabled={busy || disabled} onPress={() => setConfirmDiscard(true)} />
     </View>}
-    {busy ? <ActivityIndicator accessibilityLabel={phase ?? 'Preparing capture'} color="#55458d" /> : null}
+    {busy ? <ActivityIndicator accessibilityLabel={phase ?? 'Preparing capture'} color="#465a39" /> : null}
     <Message text={error} error />
     <Confirmation visible={confirmDiscard} title="Discard this source?" description="The source file will be removed. Any text already in the editor will stay."
       confirmLabel="Discard source" onCancel={() => setConfirmDiscard(false)} onConfirm={() => {

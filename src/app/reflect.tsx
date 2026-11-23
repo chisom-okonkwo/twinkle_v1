@@ -248,7 +248,7 @@ function Reflection(
         ? (
           <ActivityIndicator
             accessibilityLabel="Preparing reflection"
-            color="#55458d"
+            color="#465a39"
           />
         )
         : null}

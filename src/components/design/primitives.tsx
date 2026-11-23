@@ -3,25 +3,26 @@ import { router } from 'expo-router';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icons';
+import { colors, fonts } from './tokens';
+export { colors } from './tokens';
 
-export const colors = { ink: '#292e2d', muted: '#777c78', faint: '#a0a49e', canvas: '#f5f6f3', white: '#ffffff', line: '#e9ece6', accent: '#e2edb5', green: '#465a39', soft: '#eef0e9' };
 export const design = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
   frame: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 14, paddingBottom: 20 },
-  title: { fontSize: 30, fontWeight: '700', letterSpacing: -1, color: colors.ink },
-  eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 2.1, color: colors.muted },
+  title: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.8, color: colors.ink },
+  eyebrow: { fontFamily: fonts.semibold, fontSize: 9, letterSpacing: 1.5, color: colors.muted },
   row: { flexDirection: 'row', alignItems: 'center' },
-  muted: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  muted: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14, lineHeight: 23 },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.55 },
   chip: { paddingHorizontal: 16, minHeight: 38, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
-  chipActive: { backgroundColor: colors.ink },
-  chipText: { fontSize: 13, color: colors.muted, fontWeight: '500' },
+  chipActive: { backgroundColor: colors.green },
+  chipText: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   chipTextActive: { color: colors.white },
 });
-export function IconButton({ name, label, onPress, dark, style, size = 21 }: { name: IconName; label: string; onPress: () => void; dark?: boolean; style?: StyleProp<ViewStyle>; size?: number }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [design.iconButton, dark && { backgroundColor: colors.ink }, style, pressed && design.pressed]}><Icon name={name} size={size} color={dark ? colors.white : colors.ink} /></Pressable>;
+export function IconButton({ name, label, onPress, dark, disabled, style, size = 21 }: { name: IconName; label: string; onPress: () => void; dark?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; size?: number }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={({ pressed }) => [design.iconButton, dark && { backgroundColor: colors.ink }, style, (pressed || disabled) && design.pressed]}><Icon name={name} size={size} color={dark ? colors.white : colors.ink} /></Pressable>;
 }
 // A matching text layer measures wrapping on native and web, including after a viewport or font-size change.
 export const AutoGrowingInput = forwardRef<ComponentRef<typeof TextInput>, TextInputProps>(function AutoGrowingInput({ style, value, placeholder, ...props }, ref) {
@@ -30,9 +31,9 @@ export const AutoGrowingInput = forwardRef<ComponentRef<typeof TextInput>, TextI
     <TextInput {...props} ref={ref} value={value} placeholder={placeholder} multiline scrollEnabled={false} style={[style, StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
   </View>;
 });
-export function Sheet({ visible, onClose, children, title }: PropsWithChildren<{ visible: boolean; onClose: () => void; title?: string }>) {
+export function Sheet({ visible, onClose, onDismiss, children, title }: PropsWithChildren<{ visible: boolean; onClose: () => void; onDismiss?: () => void; title?: string }>) {
   const insets = useSafeAreaInsets();
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={onDismiss}>
     <View style={s.scrim}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
@@ -65,8 +66,8 @@ export function BottomNav({ active }: { active: 'Home' | 'Calendar' | 'Vibe' }) 
     </Sheet>
   </>;
 }
-export function Page({ children, white = false }: PropsWithChildren<{ white?: boolean }>) {
-  return <SafeAreaView edges={['top', 'left', 'right']} style={[design.page, white && { backgroundColor: colors.white }]}><View style={design.frame}>{children}</View></SafeAreaView>;
+export function Page({ children, white = false, background }: PropsWithChildren<{ white?: boolean; background?: string }>) {
+  return <SafeAreaView edges={['top', 'left', 'right']} style={[design.page, white && { backgroundColor: colors.white }, background ? { backgroundColor: background } : null]}><View style={design.frame}>{children}</View></SafeAreaView>;
 }
 export function AudioBlock({ compact = false }: { compact?: boolean }) {
   const [playing, setPlaying] = useState(false);

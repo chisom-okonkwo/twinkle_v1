@@ -156,7 +156,7 @@ function Themes({ userId }: { userId: string }) {
   return (
     <Screen>
       <TextAction
-        title="‹ Discover thoughts"
+        title="‹ Serendipity"
         onPress={() =>
           router.canGoBack() ? router.back() : router.replace("/discover")
         }
@@ -183,12 +183,12 @@ function Themes({ userId }: { userId: string }) {
       {loading || processing ? (
         <ActivityIndicator
           accessibilityLabel="Looking for themes"
-          color="#55458d"
+          color="#465a39"
         />
       ) : null}
       {snapshot?.status === "disabled" ? (
         <Text style={styles.subtitle}>
-          AI context is off. You can enable it on Notes when you want Twinkle to
+          AI context is off. You can enable it in your profile settings when you want Twinkle to
           look for shared ideas. Your notes and search are always available.
         </Text>
       ) : snapshot?.status === "not_started" ? (
@@ -533,7 +533,7 @@ function ThemeNotes({ id, period }: { id: string; period: ThemePeriod }) {
       {loading ? (
         <ActivityIndicator
           accessibilityLabel="Loading related thoughts"
-          color="#55458d"
+          color="#465a39"
         />
       ) : null}
       <Message text={error} error />

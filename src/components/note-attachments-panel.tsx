@@ -44,7 +44,7 @@ function SavedAttachment({ captureId }: { captureId: string }) {
     return () => { active = false; };
   }, [captureId, retry]);
   return <View style={{ gap: 8 }}>
-    {source ? <SourcePreview key={`${source.uri}-${retry}`} kind={source.record.kind} uri={source.uri} /> : !error ? <ActivityIndicator accessibilityLabel="Opening private attachment" color="#55458d" /> : null}
+    {source ? <SourcePreview key={`${source.uri}-${retry}`} kind={source.record.kind} uri={source.uri} /> : !error ? <ActivityIndicator accessibilityLabel="Opening private attachment" color="#465a39" /> : null}
     <Message text={error} error />
     <TextAction title="Reload private source" onPress={() => { setSource(null); setError(null); setRetry(n => n + 1); }} />
   </View>;

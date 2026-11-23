@@ -90,7 +90,7 @@ function Settings({ userId }: { userId: string }) {
   }
   return (
     <Screen>
-      <TextAction title="‹ Notes" onPress={() => router.back()} disabled={busy} />
+      <TextAction title="‹ Settings" onPress={() => router.canGoBack() ? router.back() : router.replace('/settings')} disabled={busy} />
       <Text style={styles.title}>Room for rediscovery</Text>
       <Text style={styles.subtitle}>
         Occasional thoughts worth returning to. In-app flashbacks stay available even when notifications are

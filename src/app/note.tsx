@@ -1,4 +1,7 @@
-import { NoteMediaMenu } from '../components/note-media-menu';
+import { colors, AutoGrowingInput, IconButton, Page, Sheet, SheetRow } from '../components/design/primitives';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ProfileAvatar } from '../components/app-chrome';
+import { fonts } from '../components/design/tokens';
 import { randomUUID } from 'expo-crypto';
 import { NoteAttachmentsPanel } from '../components/note-attachments-panel';
 import { appendCaptureText, MAX_NOTE_ATTACHMENTS, type NoteAttachment } from '../lib/attachments-repository';
@@ -11,8 +14,7 @@ import { ReflectionOrigin } from '../components/reflection-origin';
 import { NoteRecallControl } from '../components/note-recall-control';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { Confirmation, formatNoteDate, noteStyles, TextAction } from '../components/note-ui';
 import { Action, errorMessage, Message } from '../components/ui';
@@ -24,12 +26,18 @@ import { NoteContextPanel } from '../components/note-context-panel';
 
 export default function NoteRoute() {
   const { session } = useAuth();
-  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const { id, capture } = useLocalSearchParams<{ id?: string | string[]; capture?: string }>();
   const noteId = Array.isArray(id) ? id[0] : id;
-  return session ? <NoteEditor key={`${session.user.id}:${noteId ?? 'new'}`} userId={session.user.id} id={noteId} /> : null;
+  const initialCapture = !noteId && ['camera', 'audio'].includes(capture ?? '') ? capture as 'camera' | 'audio' : undefined;
+  return session ? <NoteEditor key={`${session.user.id}:${noteId ?? 'new'}`} userId={session.user.id} id={noteId} initialCapture={initialCapture} /> : null;
 }
 
-function NoteEditor({ userId, id }: { userId: string; id?: string }) {
+function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: string; initialCapture?: 'camera' | 'audio' }) {
+  const insets = useSafeAreaInsets();
+  const [draftCreatedAt] = useState(() => new Date().toISOString());
+  const [sheet, setSheet] = useState<'options' | 'photo' | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const pendingSheetAction = useRef<(() => void) | null>(null), detailsReveal = useRef(false), initialStarted = useRef(false);
   const { noteSaved } = useCaptureConnections();
   const validId = !id || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   const [note, setNote] = useState<Note | null>(null);
@@ -114,9 +122,18 @@ function NoteEditor({ userId, id }: { userId: string; id?: string }) {
   }
 
   function requestMedia(kind: 'camera' | 'library' | 'audio') {
+    Keyboard.dismiss();
     revealCapture.current = true;
     setCaptureRequest(previous => ({ id: (previous?.id ?? 0) + 1, kind }));
     scroll.current?.scrollTo({ y: Math.max(0, captureTop.current - 24), animated: false });
+  }
+  useEffect(() => {
+    if (initialCapture && !initialStarted.current) { initialStarted.current = true; requestMedia(initialCapture); }
+  }, [initialCapture]);
+  function closeThen(action: () => void) {
+    if (Platform.OS === 'ios') pendingSheetAction.current = action;
+    setSheet(null);
+    if (Platform.OS !== 'ios') action();
   }
 
   async function removeStaged(captureId: string) {
@@ -174,28 +191,32 @@ function NoteEditor({ userId, id }: { userId: string; id?: string }) {
     }
   }
 
-  return <SafeAreaView style={noteStyles.page}>
+  return <Page background={colors.editor}>
     <KeyboardAvoidingView style={noteStyles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <View style={noteStyles.toolbar}>
-        <TextAction title="‹ Notes" onPress={back} disabled={Boolean(busy) || captureBusy || sourceBusy} />
-        <Text style={noteStyles.meta}>{id ? 'Edit note' : 'New note'}</Text>
-        <Action title={busy === 'save' ? 'Saving…' : 'Save'} onPress={() => void persist('save')}
+      <View style={editorStyle.topbar}>
+        <IconButton name="back" label="Back to notes" style={{ backgroundColor: colors.white }} onPress={back} disabled={Boolean(busy) || captureBusy || sourceBusy} />
+        <View style={editorStyle.brand}><ProfileAvatar /><Text style={editorStyle.brandText}>Your note</Text></View>
+        <IconButton name="check" label={busy === 'save' ? 'Saving note' : 'Save note'} dark onPress={() => void persist('save')}
           disabled={loading || Boolean(loadError) || Boolean(busy) || captureBusy || sourceBusy || Boolean(draft) || !noteDirty || !content.trim() && !captureIds.length} />
       </View>
-      {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color="#55458d" /></View>
+      {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color="#465a39" /></View>
         : loadError ? <View style={noteStyles.editorBody}>
           <Message text={loadError} error />
           {validId ? <Action title="Try again" secondary onPress={reload} /> : null}
-        </View> : <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[noteStyles.editorBody, { paddingBottom: 112 }]}>
-          <Text style={noteStyles.eyebrow}>{id ? 'YOUR WORDS, YOUR SPACE' : 'WHAT’S ON YOUR MIND?'}</Text>
+        </View> : <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={editorStyle.content}>
           <Message text={error} error />
 
           {conflict ? <TextAction title="Reload saved note" onPress={() => setConfirmReload(true)} disabled={Boolean(busy)} /> : null}
-          <TextInput accessibilityLabel="Note title" placeholder="Title (optional)" placeholderTextColor="#91899f"
-            style={noteStyles.editorTitle} value={title} onChangeText={setTitle} maxLength={MAX_NOTE_TITLE_LENGTH}
+          <AutoGrowingInput accessibilityLabel="Note title" placeholder="An untitled thought" placeholderTextColor="#a6aa9d"
+            style={editorStyle.title} value={title} onChangeText={setTitle} maxLength={MAX_NOTE_TITLE_LENGTH}
             onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} editable={!busy && !sourceBusy} />
-          <TextInput accessibilityLabel="Note content" multiline style={noteStyles.editor}
-            placeholder="Start with a thought…" placeholderTextColor="#91899f" autoFocus={!id}
+          <View style={editorStyle.metadata}>
+            <Text style={editorStyle.date}>{note?.capture_method === 'image' ? 'Photo' : note?.capture_method === 'audio' ? 'Audio' : 'Note'}</Text><View style={editorStyle.divider} />
+            <Text style={[editorStyle.date, { flex: 1 }]}>{new Date(note?.created_at ?? draftCreatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}{imported && !imported.originalDate ? ' · Original date unknown' : ''}</Text>
+            <IconButton name="more" label="Note options and context" size={19} disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); setSheet('options'); }} />
+          </View>
+          <AutoGrowingInput accessibilityLabel="Note content" multiline style={editorStyle.body}
+            placeholder="What’s on your mind?" placeholderTextColor="#a2a79e" autoFocus={!id && !initialCapture}
             value={content} onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} onChangeText={setContent} editable={!busy && !sourceBusy} maxLength={MAX_NOTE_LENGTH} />
           <View onLayout={event => {
             captureTop.current = event.nativeEvent.layout.y;
@@ -217,7 +238,10 @@ function NoteEditor({ userId, id }: { userId: string; id?: string }) {
             onRemoveDraft={captureId => void removeStaged(captureId)} />
           {captureIds.length >= MAX_NOTE_ATTACHMENTS ? <Text style={noteStyles.meta}>This note has 10 attachments. Remove one to add another.</Text> : null}
           {!content.trim() && !captureIds.length && removed.length ? <Text style={noteStyles.meta}>Add some words before saving without any attachments, or undo the removal.</Text> : null}
-          <View style={noteStyles.editorMeta}>
+          <Text style={noteStyles.meta}>{dirty ? 'Unsaved changes' : note ? 'Saved in your private notes' : 'Save when you’re ready'}</Text>
+          {contextDirty || sourceDirty ? <TextAction title="Finish your added context in note details" onPress={() => { detailsReveal.current = true; setDetailsOpen(true); }} /> : null}
+          <View style={[noteStyles.editorMeta, !detailsOpen && { display: 'none' }]} onLayout={event => { if (detailsOpen && detailsReveal.current && event.nativeEvent.layout.height > 0) { detailsReveal.current = false; scroll.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 24), animated: false }); } }}>
+            <TextAction title="Hide note details" onPress={() => setDetailsOpen(false)} />
             {note ? <>
               {imported ? <>
                 <Text style={noteStyles.meta}>Imported from {imported.filename} · {formatNoteDate(imported.importedAt)}</Text>
@@ -226,7 +250,6 @@ function NoteEditor({ userId, id }: { userId: string; id?: string }) {
               </> : <Text style={noteStyles.meta}>Created {formatNoteDate(note.created_at)}</Text>}
               <Text style={noteStyles.meta}>Edited {formatNoteDate(note.updated_at)}</Text>
             </> : <Text style={noteStyles.meta}>Only you can see your notes.</Text>}
-            <Text style={noteStyles.meta}>{dirty ? 'Unsaved changes' : note ? 'Saved in your private notes' : 'Save when you’re ready'}</Text>
             {note ? <NoteSourcePanel userId={userId} noteId={note.id} content={note.content} disabled={Boolean(busy)} onDirty={setSourceDirty} onBusy={setSourceBusy} onSaved={() => setRelatedVersion(n => n + 1)} /> : null}
             {note ? <NoteContextPanel userId={userId} note={note} noteDirty={noteDirty} disabled={Boolean(busy) || sourceBusy} onDirty={setContextDirty} onSaved={() => setRelatedVersion(n => n + 1)} /> : null}
             {id && note && note.content.trim() && !dirty && !writing && !busy && !sourceBusy ? <RelatedNotesPanel key={relatedVersion} userId={userId} noteId={note.id} /> : null}
@@ -236,9 +259,19 @@ function NoteEditor({ userId, id }: { userId: string; id?: string }) {
             {note && !dirty && !writing && !busy && !sourceBusy ? <><ReflectionOrigin noteId={note.id} /><TextAction title="Revisit this thought" onPress={() => router.push({ pathname: '/reflect', params: { id: note.id, kind: 'note' } })} /></> : null}
           </View>
         </ScrollView>}
-      {!loading && !loadError ? <NoteMediaMenu disabled={Boolean(busy) || captureBusy || sourceBusy || Boolean(draft) || captureIds.length >= MAX_NOTE_ATTACHMENTS}
-        onPhoto={camera => requestMedia(camera ? 'camera' : 'library')} onAudio={() => requestMedia('audio')} /> : null}
+      {!loading && !loadError ? <View style={[editorStyle.toolbarWrap, { paddingBottom: Math.max(insets.bottom, 14) }]}><View style={editorStyle.toolbar}>
+        <IconButton name="image" label="Add a photo" disabled={Boolean(busy) || captureBusy || sourceBusy || Boolean(draft) || captureIds.length >= MAX_NOTE_ATTACHMENTS} onPress={() => { Keyboard.dismiss(); setSheet('photo'); }} />
+        <IconButton name="mic" label="Record audio" style={captureRequest?.kind === 'audio' ? { backgroundColor: colors.accent } : undefined} disabled={Boolean(busy) || captureBusy || sourceBusy || Boolean(draft) || captureIds.length >= MAX_NOTE_ATTACHMENTS} onPress={() => requestMedia('audio')} />
+        <IconButton name="notes" label="Note details and context" disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); detailsReveal.current = true; setDetailsOpen(value => !value); }} />
+      </View></View> : null}
     </KeyboardAvoidingView>
+    <Sheet visible={Boolean(sheet)} onClose={() => setSheet(null)} onDismiss={() => { const action = pendingSheetAction.current; pendingSheetAction.current = null; action?.(); }} title={sheet === 'photo' ? 'Add a little context' : 'Your note'}>
+      {sheet === 'photo' ? <><SheetRow icon="camera" title="Take a photo" onPress={() => closeThen(() => requestMedia('camera'))} /><SheetRow icon="image" title="Choose from photos" onPress={() => closeThen(() => requestMedia('library'))} /></> : <>
+        <SheetRow icon="text" title="Note details & context" onPress={() => closeThen(() => { detailsReveal.current = true; setDetailsOpen(true); })} />
+        {note && !dirty ? <SheetRow icon="sparkles" title="Revisit this thought" onPress={() => closeThen(() => router.push({ pathname: '/reflect', params: { id: note.id, kind: 'note' } }))} /> : null}
+        {note ? <SheetRow icon="trash" title="Delete note" destructive onPress={() => closeThen(() => setConfirmDelete(true))} /> : null}
+      </>}
+    </Sheet>
     <Confirmation visible={Boolean(discardAction)} title="Leave without saving?"
       description="Your latest changes haven’t been saved. You can keep writing or discard them."
       confirmLabel="Discard changes" cancelLabel="Keep editing" onCancel={() => setDiscardAction(null)}
@@ -256,5 +289,13 @@ function NoteEditor({ userId, id }: { userId: string; id?: string }) {
     <Confirmation visible={confirmReload} title="Reload the saved note?"
       description="Your current text will be replaced. Copy any unsaved changes you want to keep first."
       confirmLabel="Discard and reload" cancelLabel="Keep editing" onCancel={() => setConfirmReload(false)} onConfirm={() => void reloadWithMediaCleanup()} />
-  </SafeAreaView>;
+  </Page>;
 }
+const editorStyle = StyleSheet.create({
+  topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 25, paddingTop: 24, paddingBottom: 28 },
+  brand: { flexDirection: 'row', gap: 10, alignItems: 'center' }, brandText: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted },
+  content: { paddingHorizontal: 25, paddingBottom: 36, gap: 16 }, title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 35, letterSpacing: -0.6, color: '#2d3332', padding: 0, outlineWidth: 0 },
+  metadata: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: -6, marginBottom: 12 }, divider: { width: 1, height: 11, backgroundColor: '#d2d4cb' },
+  date: { fontFamily: fonts.sans, fontSize: 11, lineHeight: 18, color: '#858c80' }, body: { fontFamily: fonts.sans, minHeight: 190, padding: 0, fontSize: 16, lineHeight: 27, color: '#414842', textAlignVertical: 'top', outlineWidth: 0 },
+  toolbarWrap: { paddingTop: 12, paddingHorizontal: 22 }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'center', width: '100%', maxWidth: 370, backgroundColor: colors.white, borderWidth: 1, borderColor: '#eeeeea', borderRadius: 19, padding: 8, boxShadow: '0 5px 30px #2c372b07' },
+});

@@ -1,6 +1,6 @@
-# Screen design preview
+# Twinkle's new interface
 
-The new screen-first Twinkle concept is available at `/preview`, or through **Explore the new design** on the existing home and sign-in screens. See the [preview guide and screenshots](docs/design-preview/README.md). It uses temporary sample notes.
+Twinkle now uses the supplied **Still Notes App** design: a Home overview with saved connections and recent notes, a separate Notes library with search/media filters, Serendipity discovery, the revised editor, floating search/+ controls and profile settings. See the [screen mapping, assets, checks and Android review](docs/STILL-DESIGN.md). The [collection migration guide](docs/UI-MAKEOVER.md) documents the existing data queries. The isolated older sample remains at `/preview` and through **Explore the new design** on sign-in.
 
 # Twinkle V1
 
@@ -56,17 +56,17 @@ For EAS builds, configure the same two public values in the appropriate EAS envi
 - Notes stay in Supabase and application memory; there is no local note cache. Sign-out removes the session and unmounts account-specific note state. Unsaved drafts are not stored offline.
 - The `notes` table has an owner foreign key, editable content, capture method, optional source-capture reference, and server-managed creation/update timestamps. Photo/audio originals remain in private Storage; abandoned uploads expire and are cleaned up hourly.
 - RLS restricts SELECT/INSERT/UPDATE/DELETE to the owner. Column privileges additionally prevent clients from altering ownership, IDs, capture method, or timestamps. Anonymous users have no table privileges. Deleting an auth user cascades to their notes.
-- Notes reject blank content and cap content at 100,000 characters. Lists load 30 notes at a time using a timestamp/ID cursor, newest edited first. Failed saves preserve the draft for retry; successful saves return to Notes Home.
+- Notes require text or a private attachment and cap content at 100,000 characters. Home loads 30 summaries at a time, newest edited first, with media filters applied before pagination. Failed saves preserve the draft for retry; successful saves return to Notes Home.
 
 ## Text notes: FR-02, FR-03, FR-04
 
-The two primary screens are **Notes Home** and **Note Editor**. The existing calm cream/purple palette and typography are retained; authentication is unchanged. No dependencies were added for this implementation.
+The two primary screens are **Notes Home** and **Note Editor**. The later makeover applies the charcoal, white and pale-green design to these existing flows; authentication behavior is unchanged.
 
-- Notes Home uses a virtualized list with first-line headings, content previews, and modification dates. New note is always available, including when the initial load fails. Empty, loading, refresh, and error states are distinct.
+- Notes Home uses virtualized cards with editable titles (first-line fallback), content previews, private photo thumbnails and modification dates. New note is always available, including when the initial load fails. Empty, loading, refresh, and error states are distinct.
 - Tap a note to read its full text, edit it, or delete it. Existing notes open without forcing the keyboard. New notes focus the editor for immediate capture. Creation and modification dates come from the database.
 - Save preserves original whitespace and Unicode. The editor warns before leaving with unsaved changes, including back navigation. Deletion and conflict reloads require confirmation.
 - Updates and deletes check the note's last modification timestamp. A stale operation fails rather than silently overwriting or deleting newer work. The editor retains the draft and offers a confirmed reload; copy any desired text before reloading.
-- Returning to Notes Home or foregrounding the app refreshes the list. Pull to refresh and the Refresh notes action are also available. Notes are retrieved again from Supabase after a new app session.
+- Returning to Notes Home or foregrounding the app refreshes the collection. Pull to refresh is also available. Notes are retrieved again from Supabase after a new app session.
 - The initial migration `supabase/migrations/20261023045032_create_notes.sql` already supplies the schema, RLS, column privileges, owner index, and timestamp trigger. It is applied to the connected project. **No new SQL or manual Supabase configuration is needed for FR-02–FR-04.** Future metadata/media fields can be added through small migrations without changing the core note record.
 
 To test in Expo, run `npx expo start --go --clear`, then:
@@ -166,7 +166,7 @@ FR-18 adds **Import notes** for UTF-8 text, Markdown, and selected Google Keep J
 
 ## Media inside notes
 
-The note editor’s floating **+** offers **Photo** and **Audio**. Keep media with existing writing, or save a media-only note. Text extraction/transcription is optional, with review before appending. Notes support up to 10 private attachments and atomic saves. [Architecture, migrations, privacy and Android checks](docs/MEDIA-NOTES.md).
+The note editor’s bottom toolbar offers **Photo** and **Audio**. Keep media with existing writing, or save a media-only note. Text extraction/transcription is optional, with review before appending. Notes support up to 10 private attachments and atomic saves. [Architecture, migrations, privacy and Android checks](docs/MEDIA-NOTES.md).
 
 ## Phase 2: themes and related groups
 

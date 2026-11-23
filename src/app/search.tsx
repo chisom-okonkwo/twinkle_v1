@@ -93,7 +93,7 @@ function SearchNotes() {
         <TextAction title="‹ Notes" onPress={() => router.back()} />
         <Text accessibilityRole="header" style={styles.title}>Find a thought</Text>
         <TextInput testID="note-search-input" accessibilityLabel="Search your notes" placeholder="Search your notes"
-          placeholderTextColor="#6d637f" value={text} onChangeText={change}
+          placeholderTextColor="#777c78" value={text} onChangeText={change}
           maxLength={MAX_SEARCH_LENGTH} autoFocus autoCorrect={false} autoCapitalize="none"
           returnKeyType="search" onSubmitEditing={() => void run(normalizeSearch(currentText.current))}
           style={styles.input} />
@@ -107,7 +107,7 @@ function SearchNotes() {
         ItemSeparatorComponent={() => <View style={noteStyles.separator} />}
         ListHeaderComponent={results.length ? <Text style={[noteStyles.meta, { marginBottom: 12 }]}>Closest matches first</Text> : undefined}
         ListEmptyComponent={<View style={noteStyles.state}>
-          {loading ? <ActivityIndicator accessibilityLabel="Searching notes" color="#55458d" />
+          {loading ? <ActivityIndicator accessibilityLabel="Searching notes" color="#465a39" />
             : !query ? <Text style={noteStyles.stateText}>A word, a phrase, or a detail you remember.</Text>
               : finished && !error ? <>
                 <Text style={noteStyles.heading}>No matching notes</Text>
