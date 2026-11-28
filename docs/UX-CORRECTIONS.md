@@ -36,12 +36,12 @@ No new prefetch endpoint or optimistic action queue was needed for this correcti
 
 ## Setup and verification
 
-The usability corrections add no dependency, native permission, database schema, Edge Function, secret or environment variable. They work in the installed SDK 58 development build without a new APK. Expo Router and FileSystem APIs were checked against SDK 58, and the installed Supabase channel behavior was inspected directly.
+The usability corrections add no dependency, database schema, Edge Function, secret or environment variable, and work in the installed SDK 58 build. The subsequent microphone correction changes native permission configuration and requires a refreshed standalone development APK; see the microphone section below. Expo Router and FileSystem APIs were checked against SDK 58, and the installed Supabase channel behavior was inspected directly.
 
 Checks:
 
 - `npm run typecheck` and `npm run lint` pass.
-- `npm test` passes with the new serialized-save/retry/version/recovery/account-binding/bulk-delete/subscription tests; five existing opt-in/live tests remain skipped. See the final test report for totals.
+- `npm test`: 168 tests, 163 passed and five existing opt-in/live tests skipped, including the save/retry/recovery/account-binding/bulk-delete/subscription and microphone checks.
 - Android production bundle export passes.
 - `supabase/tests/autosave_bulk_lifecycle.sql` passes on the hosted project using synthetic rolled-back fixtures: first-write retry, duplicate prevention, original creation dates, stale/newer version protection, consent, cross-user denial and confirmed-delete no-resurrection.
 - Existing hosted `note_collection_security`, `notes_security`, `raw_attachments_security`, `search_security`, `bursts_security`, `bursts_lifecycle` and `home_discovery_security` suites pass.
@@ -60,3 +60,15 @@ Android review:
 The user confirmed the Android emulator usability review on November 27. Relevant checks pass; unrelated local design exports remain outside these changes.
 
 References: [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/), [Expo Router tabs](https://docs.expo.dev/router/advanced/tabs/), [SDK 58 FileSystem](https://docs.expo.dev/versions/v58.0.0/sdk/filesystem/), [React Native FlatList](https://reactnative.dev/docs/flatlist), [Supabase channel cleanup](https://supabase.com/docs/reference/javascript/removechannel).
+
+## Microphone correction after Android review
+
+The user confirmed the usability corrections on the Pixel 10 Pro emulator, then reported that Start recording said microphone access was off and Settings had no usable option. Native config introspection found `android.permission.RECORD_AUDIO` with `tools:node="remove"`: `expo-image-picker` had `microphonePermission: false`, which globally blocks other plugins from declaring that permission. The audio plugin's permission therefore could not survive the merged manifest.
+
+Both plugins now use the same microphone usage description and `expo-audio.recordAudioAndroid` is explicitly true. An integration test inspects the final merged manifest, verifies exactly one unblocked RECORD_AUDIO declaration, and checks the iOS usage string. No native directories are edited.
+
+The recorder distinguishes retryable denial from access that requires Settings. The latter provides an Open microphone settings action, identifies Expo Go when it is the host app, and explains that a standalone build must be updated if Microphone is absent from Settings. It never starts recording automatically after permission changes.
+
+For Expo Go, reload the project and allow its microphone prompt; Android permission belongs to Expo Go. For standalone Twinkle, install the rebuilt development APK before testing. Changing app.json cannot repair the already-installed APK through a JavaScript reload. Build: [702f34b7-1610-4dd0-8c11-bdf210055982](https://expo.dev/accounts/chisom-okonkwo/projects/twinkle_v1/builds/702f34b7-1610-4dd0-8c11-bdf210055982).
+
+The emulator was restarted with audio enabled and host microphone input available, in coordination with the user. The rebuilt APK completed successfully. The user downloaded and installed the update and confirmed that recording now works; APK installation and recording were left to the user. A temporary synthetic backend account prepared for automated UI testing was removed without being used. No real notes or flashback decisions were changed by automated taps.

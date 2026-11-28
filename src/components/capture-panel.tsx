@@ -1,4 +1,7 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, setIsAudioActiveAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { openSettings } from 'expo-linking';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { microphonePermissionIssue } from '../lib/microphone-permission';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useEffect, useRef, useState } from 'react';
@@ -80,6 +83,7 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
   const operation = useRef(false);
   const cancel = useRef<AbortController | null>(null);
   const handledRequest = useRef<number | null>(null);
+  const [micIssue, setMicIssue] = useState<ReturnType<typeof microphonePermissionIssue>>(null);
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, bitRate: 96000, numberOfChannels: 1 }, (status) => {
     if (!active.current) return;
     if (status.hasError) setError('Recording was interrupted. Any available audio is kept below; review it before transcribing.');
@@ -152,8 +156,10 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
 
   async function startRecording() {
     await run(async () => {
+      setMicIssue(null);
       const permission = await AudioModule.requestRecordingPermissionsAsync();
-      if (!permission.granted) throw new Error('Microphone access is off. Enable it in your device settings to record.');
+      const issue = microphonePermissionIssue(permission, Constants.executionEnvironment === ExecutionEnvironment.StoreClient);
+      if (issue) { setMicIssue(issue); throw new Error(issue.message); }
       handledUri.current = null;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: false });
       await recorder.prepareToRecordAsync();
@@ -221,7 +227,7 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
     </> : <View style={[noteStyles.card, { gap: 12 }]}>
       <Text style={styles.label}>{draft.asset.kind === 'image' ? 'Your photo' : 'Your recording'}</Text>
       <SourcePreview key={draft.asset.id} kind={draft.asset.kind} uri={draft.asset.uri} />
-      <Text style={noteStyles.meta}>{draft.processed ? 'Review the text before adding it. Your existing words stay intact. You can clear this text and keep just the attachment.' : 'Confirm to send this source to OpenAI for text extraction. Or add the original without using AI. Your existing note stays unchanged until you save.'}</Text>
+      <Text style={noteStyles.meta}>{draft.processed ? 'Review the text before adding it. Your existing words stay intact. You can clear this text and keep just the attachment.' : 'Confirm to send this source to OpenAI for text extraction. Or add the original without using AI. Your note stays unchanged until you choose Add to note.'}</Text>
       {draft.processed ? <>
         <TextInput accessibilityLabel="Review extracted text" multiline value={draft.extractedText ?? ''} onChangeText={extractedText => onDraft({ ...draft, extractedText })} style={[styles.input, styles.editor]} editable={!busy && !disabled} />
       </> : null}
@@ -233,6 +239,7 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
     </View>}
     {busy ? <ActivityIndicator accessibilityLabel={phase ?? 'Preparing capture'} color="#465a39" /> : null}
     <Message text={error} error />
+    {request?.kind === 'audio' && micIssue?.needsSettings ? <TextAction title="Open microphone settings" disabled={busy || disabled} onPress={() => void openSettings().catch(() => setError('Settings could not be opened. Open the app’s permissions from Android or iOS Settings.'))} /> : null}
     <Confirmation visible={confirmDiscard} title="Discard this source?" description="The source file will be removed. Any text already in the editor will stay."
       confirmLabel="Discard source" onCancel={() => setConfirmDiscard(false)} onConfirm={() => {
         setConfirmDiscard(false); if (draft) void run(async () => { await discardDraft(draft); if (active.current) { onDraft(null); setPending((items) => items.filter((item) => item.id !== draft.asset.id)); } });
