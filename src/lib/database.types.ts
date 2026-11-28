@@ -797,6 +797,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_home_discovery: {
+        Args: { caller_id: string; run_token: string }
+        Returns: Json
+      }
       claim_note_capture: {
         Args: { caller_id: string; capture_id: string }
         Returns: {
@@ -879,6 +883,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      enqueue_home_discovery: {
+        Args: {
+          anchor_id: string
+          caller_id: string
+          fingerprints: Json
+          source_ids: string[]
+          strategy: string
+        }
+        Returns: string
+      }
       enqueue_semantic_group: {
         Args: {
           caller_id: string
@@ -887,6 +901,15 @@ export type Database = {
           scope: string
         }
         Returns: string
+      }
+      fail_home_discovery: {
+        Args: {
+          caller_id: string
+          claim_token: string
+          failure: string
+          target_id: string
+        }
+        Returns: undefined
       }
       fail_note_context: {
         Args: {
@@ -919,6 +942,16 @@ export type Database = {
           target_job: string
         }
         Returns: undefined
+      }
+      finish_home_discovery: {
+        Args: {
+          caller_id: string
+          claim_token: string
+          diagnostics?: Json
+          result: Json
+          target_id: string
+        }
+        Returns: boolean
       }
       finish_note_context: {
         Args: {
@@ -962,6 +995,10 @@ export type Database = {
         Args: { caller_id: string; run_token: string; scope: string }
         Returns: undefined
       }
+      home_discovery_anchor: { Args: { caller_id: string }; Returns: Json }
+      home_discovery_backlog: { Args: never; Returns: Json }
+      home_discovery_budget: { Args: { caller_id: string }; Returns: boolean }
+      home_discovery_debug: { Args: { caller_id: string }; Returns: Json }
       import_text_note: {
         Args: { body: string; file_name: string; metadata?: Json }
         Returns: Json
@@ -973,6 +1010,15 @@ export type Database = {
           created_at: string
           kind: string
         }[]
+      }
+      mark_home_discovery_anchor: {
+        Args: {
+          bucket: string
+          caller_id: string
+          expected_hash: string
+          target_id: string
+        }
+        Returns: undefined
       }
       mark_semantic_no_candidates: {
         Args: {
@@ -998,6 +1044,7 @@ export type Database = {
         }
         Returns: Json
       }
+      read_home_discovery: { Args: { target_id?: string }; Returns: Json }
       read_note_collection: {
         Args: {
           media_filter?: string
@@ -1032,6 +1079,7 @@ export type Database = {
           title: string
         }[]
       }
+      reassess_home_discovery: { Args: { caller_id: string }; Returns: string }
       recall_service: {
         Args: { action: string; owner_id?: string; payload?: Json }
         Returns: Json
@@ -1093,6 +1141,10 @@ export type Database = {
       }
       respond_flashback: {
         Args: { feedback: string; target_id: string }
+        Returns: undefined
+      }
+      respond_home_discovery: {
+        Args: { action: string; target_id: string }
         Returns: undefined
       }
       retry_semantic_groups: { Args: { caller_id: string }; Returns: undefined }
@@ -1160,6 +1212,10 @@ export type Database = {
       semantic_scope_anchors: {
         Args: { caller_id: string; scope: string }
         Returns: Json
+      }
+      trigger_home_discovery_debug: {
+        Args: { caller_id: string }
+        Returns: number
       }
       unregister_recall_device: {
         Args: { installation: string }

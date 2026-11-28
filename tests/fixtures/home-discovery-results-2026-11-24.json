@@ -1,0 +1,167 @@
+{
+  "date": "2026-11-24",
+  "data": "synthetic only; no private note contents",
+  "model": "gpt-6-luna",
+  "rubric": "home-discovery-evaluation.json",
+  "observationEvaluation": {
+    "usage": {
+      "requests": 18,
+      "input_tokens": 15423,
+      "output_tokens": 1910
+    },
+    "analyses": 10,
+    "uniquePairs": 8,
+    "results": [
+      {
+        "scenario": "different-vocabulary",
+        "status": "rejected",
+        "observation": null,
+        "uncertainty": null,
+        "requests": 4,
+        "input_tokens": 3430,
+        "output_tokens": 488,
+        "latest_ms": 3323
+      },
+      {
+        "scenario": "documented-change",
+        "status": "verified",
+        "observation": "The notes document a shift from writing only with a whole free afternoon to writing in short sessions before breakfast instead.",
+        "uncertainty": null,
+        "requests": 2,
+        "input_tokens": 1683,
+        "output_tokens": 206,
+        "latest_ms": 2915
+      },
+      {
+        "scenario": "hypothetical-change",
+        "status": "rejected",
+        "observation": null,
+        "uncertainty": null,
+        "requests": 2,
+        "input_tokens": 1679,
+        "output_tokens": 219,
+        "latest_ms": 2954
+      },
+      {
+        "scenario": "lexical-negative",
+        "status": "empty",
+        "observation": null,
+        "uncertainty": null,
+        "requests": 1,
+        "input_tokens": 919,
+        "output_tokens": 15,
+        "latest_ms": 970
+      },
+      {
+        "scenario": "recent-older",
+        "status": "verified",
+        "observation": "One note describes wanting to collect observations from walks for an essay; the other says a market walk provided three concrete examples for one. Together, they connect the stated aim with a specific instance of material gathered, without showing what happened to the essay.",
+        "uncertainty": "The notes do not say whether the examples were used in the essay.",
+        "requests": 4,
+        "input_tokens": 3448,
+        "output_tokens": 504,
+        "latest_ms": 3362
+      },
+      {
+        "scenario": "repeated-question",
+        "status": "verified",
+        "observation": "Both notes circle around publishing the photography essay, but they frame different decisions: whether to pitch it and which magazine might suit it.",
+        "uncertainty": "The texts do not say whether the essay was pitched or whether either question remains open.",
+        "requests": 2,
+        "input_tokens": 1700,
+        "output_tokens": 235,
+        "latest_ms": 3168
+      },
+      {
+        "scenario": "unknown-import-date",
+        "status": "rejected",
+        "observation": null,
+        "uncertainty": null,
+        "requests": 2,
+        "input_tokens": 1656,
+        "output_tokens": 228,
+        "latest_ms": 3403
+      },
+      {
+        "scenario": "unrelated",
+        "status": "empty",
+        "observation": null,
+        "uncertainty": null,
+        "requests": 1,
+        "input_tokens": 908,
+        "output_tokens": 15,
+        "latest_ms": 1011
+      }
+    ]
+  },
+  "compactCardEvaluation": {
+    "usage": {
+      "requests": 7,
+      "input_tokens": 6903,
+      "output_tokens": 747
+    },
+    "uniquePairs": 4,
+    "results": [
+      {
+        "scenario": "documented-change",
+        "status": "rejected",
+        "card_text": null,
+        "uncertainty": null,
+        "requests": 2,
+        "input_tokens": 1940,
+        "output_tokens": 239,
+        "latest_ms": 3618
+      },
+      {
+        "scenario": "hypothetical-change",
+        "status": "verified",
+        "card_text": "You considered short writing sessions and a free afternoon as different ways to make time to write.",
+        "uncertainty": "Both are expressed as possibilities, not as actions taken or plans confirmed.",
+        "requests": 2,
+        "input_tokens": 1921,
+        "output_tokens": 239,
+        "latest_ms": 4158
+      },
+      {
+        "scenario": "lexical-negative",
+        "status": "empty",
+        "card_text": null,
+        "uncertainty": null,
+        "requests": 1,
+        "input_tokens": 1100,
+        "output_tokens": 15,
+        "latest_ms": 1216
+      },
+      {
+        "scenario": "repeated-question",
+        "status": "verified",
+        "card_text": "You raised pitching the photography essay and wondered which magazine might suit it.",
+        "uncertainty": "The notes raise these questions, but don’t establish whether they remain open now or whether a pitch was made.",
+        "requests": 2,
+        "input_tokens": 1942,
+        "output_tokens": 254,
+        "latest_ms": 3721
+      }
+    ]
+  },
+  "earlierCreditFailures": {
+    "attempts": 9,
+    "reported_input_tokens": 0,
+    "reported_output_tokens": 0
+  },
+  "scale": {
+    "notes": 500,
+    "mockedCachedCandidates": 200,
+    "eightInvestigationsMs": 1132,
+    "selectionMs": 96,
+    "providerCalls": 0,
+    "scope": "Placeholder vectors and mocked verified records test query bounds, not semantic precision"
+  },
+  "limitations": [
+    "Small non-statistical sample",
+    "Some plausible positives rejected",
+    "Output varies between runs",
+    "Independent pass uses same model",
+    "No private text committed"
+  ]
+}

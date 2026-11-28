@@ -2,6 +2,8 @@
 
 Twinkle now uses the supplied **Still Notes App** design: a Home overview with saved connections and recent notes, a separate Notes library with search/media filters, Serendipity discovery, the revised editor, floating search/+ controls and profile settings. See the [screen mapping, assets, checks and Android review](docs/STILL-DESIGN.md). The [collection migration guide](docs/UI-MAKEOVER.md) documents the existing data queries. The isolated older sample remains at `/preview` and through **Explore the new design** on sign-in.
 
+Home now selects an evidence-grounded discovery with a short personal card and an evidence view. See [processing, privacy, cadence and Android checks](docs/HOME-DISCOVERY.md) and the [repeatable evaluation and limitations](docs/HOME-DISCOVERY-EVALUATION.md).
+
 # Twinkle V1
 
 Private text, photo, and audio notes with optional context enrichment and intelligent recall, built within the existing Expo SDK 58 / React Native / TypeScript project. The guiding document is [Twinkle V1 — Product & Technical Reference](./Twinkle%20V1%20%E2%80%94%20Product%20%26%20Technical%20Reference.md).

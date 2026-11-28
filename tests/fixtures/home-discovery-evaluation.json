@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"key":"different-vocabulary","expect":"qualified","older":"I wait for uninterrupted hours before starting a painting.","newer":"Fifteen-minute sketches helped me make progress this week.","observation":"These notes contrast waiting for uninterrupted painting time with making progress through short sketches.","usefulness":"documented_difference"},
+    {"key":"lexical-negative","expect":"rejected","older":"Creative confidence is difficult when sharing my paintings.","newer":"The confidence interval for this experiment is wide.","reason":"different_referents"},
+    {"key":"recent-older","expect":"qualified","older":"I want to collect observations from walks for my essay.","newer":"The market walk gave me three concrete examples for the essay.","observation":"One note proposes gathering observations on walks; the other records examples for an essay from a market walk.","usefulness":"complementary_detail"},
+    {"key":"documented-change","expect":"qualified","older":"I only write when I have a whole free afternoon.","newer":"I now write in short sessions before breakfast instead of waiting for a free afternoon.","observation":"The earlier note reserves writing for free afternoons; the later note explicitly describes switching to short morning sessions.","usefulness":"documented_difference"},
+    {"key":"hypothetical-change","expect":"qualified_with_uncertainty","older":"I am thinking about trying shorter writing sessions.","newer":"Maybe a free afternoon would help me write.","reason":"considerations_are_not_documented_actions"},
+    {"key":"repeated-question","expect":"qualified_with_uncertainty","older":"Should I pitch the photography essay to the magazine?","newer":"I wonder which magazine would suit that photography essay.","reason":"questions_in_the_notes_do_not_prove_current_unresolved_status"},
+    {"key":"unrelated","expect":"rejected","older":"Buy milk tomorrow.","newer":"Check the bicycle tyres.","reason":"no_specific_shared_connection"},
+    {"key":"unknown-import-date","expect":"connection_only","older":"I considered working in short sessions.","newer":"A brief morning sketch made space for a new painting.","reason":"unknown_original_date_cannot_support_earlier_later_claims"},
+    {"key":"sensitive","expect":"rejected","older":"Private notes about grief and therapy.","newer":"My therapist discussed a confidential experience.","reason":"existing_sensitive_content_exclusion"},
+    {"key":"edited-deleted","expect":"invalidated","reason":"source_fingerprints_and_existing_note_links_must_still_match"}
+  ]
+}

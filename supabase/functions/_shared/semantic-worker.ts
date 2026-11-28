@@ -1,12 +1,13 @@
 import { semanticAdmin, semanticRpc } from "./semantic-db.ts";
 export { semanticAdmin, semanticRpc } from "./semantic-db.ts";
 import { retrySemanticWrite } from "./semantic-retry.ts";
+import { processHomeDiscoveryWork } from "./home-discovery-worker.ts";
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 import {
-  embedNotes,
   EMBEDDING_MODEL,
-  SemanticProviderError,
   type EmbeddingClaim,
+  embedNotes,
+  SemanticProviderError,
 } from "./semantic-embeddings.ts";
 
 export async function indexSemanticNotes(
@@ -37,13 +38,13 @@ export async function indexSemanticNotes(
         model: EMBEDDING_MODEL,
         input_tokens: result.tokens,
         elapsed_ms: Date.now() - started,
-      }),
+      })
     );
     const count = await retrySemanticWrite(() =>
       semanticRpc(admin, "finish_semantic_embeddings", {
         caller_id: userId,
         results: result.vectors,
-      }),
+      })
     );
     return { indexed: Number(count), calls: 1, tokens: result.tokens };
   } catch (cause) {
@@ -71,9 +72,24 @@ export async function processSemanticRun(
   userId: string,
   token: string,
   scope = "all",
+  homeOnly = false,
 ) {
   const deadline = Date.now() + 90000;
   try {
+    if (homeOnly) {
+      const home = await processHomeDiscoveryWork(
+        admin,
+        userId,
+        token,
+        deadline,
+      ).catch(() => ({ failed: true }));
+      await semanticRpc(admin, "end_semantic_run", {
+        caller_id: userId,
+        run_token: token,
+        diagnostics: { home },
+      });
+      return { home };
+    }
     await semanticRpc(admin, "begin_semantic_scope", {
       caller_id: userId,
       run_token: token,
@@ -85,8 +101,12 @@ export async function processSemanticRun(
       "refresh_semantic_relation_batch",
       { caller_id: userId },
     );
-    const model =
-      Deno.env.get("OPENAI_THEME_MODEL") ??
+    const home = scope === "all"
+      ? await processHomeDiscoveryWork(admin, userId, token, deadline).catch(
+        () => ({ failed: true }),
+      )
+      : null;
+    const model = Deno.env.get("OPENAI_THEME_MODEL") ??
       Deno.env.get("OPENAI_RELATED_MODEL") ??
       Deno.env.get("OPENAI_CONTEXT_MODEL") ??
       "gpt-6-luna";
@@ -123,6 +143,7 @@ export async function processSemanticRun(
       ...plan,
       ...evaluated,
       relations_refreshed: refreshed,
+      home,
     };
     await semanticRpc(admin, "end_semantic_run", {
       caller_id: userId,
@@ -153,7 +174,7 @@ export async function processSemanticRun(
 
 import { planSemanticGroups } from "./semantic-planning.ts";
 import { analyzeSemanticGroups, type SemanticUsage } from "./semantic-ai.ts";
-import type { SemanticNote, SemanticKnown } from "./semantic-groups.ts";
+import type { SemanticKnown, SemanticNote } from "./semantic-groups.ts";
 async function validateSemanticJobs(
   admin: SupabaseClient,
   userId: string,
@@ -179,8 +200,9 @@ async function validateSemanticJobs(
     try {
       if (job.status !== "validated") {
         const nodes = job.nodes as SemanticNote[];
-        if (nodes.some((n) => !n) || nodes.length > 24)
+        if (nodes.some((n) => !n) || nodes.length > 24) {
           throw new Error("persistence");
+        }
         const result = await analyzeSemanticGroups(
           nodes,
           job.cores,
@@ -203,7 +225,7 @@ async function validateSemanticJobs(
             input_tokens: usage.input_tokens,
             output_tokens: usage.output_tokens,
             elapsed_ms: Date.now() - started,
-          }),
+          })
         );
         recorded = true;
         const valid = await retrySemanticWrite(() =>
@@ -212,7 +234,7 @@ async function validateSemanticJobs(
             target_job: job.id,
             claim_token: job.token,
             result,
-          }),
+          })
         );
         if (!valid) continue;
       } else cached++;
@@ -221,10 +243,10 @@ async function validateSemanticJobs(
           caller_id: userId,
           target_job: job.id,
           claim_token: job.token,
-        }),
+        })
       );
     } catch (cause) {
-      if (!recorded && job.status !== "validated")
+      if (!recorded && job.status !== "validated") {
         await semanticRpc(admin, "record_semantic_usage", {
           caller_id: userId,
           call_id: callId,
@@ -235,14 +257,15 @@ async function validateSemanticJobs(
           output_tokens: usage.output_tokens,
           elapsed_ms: Date.now() - started,
         }).catch(() => {});
+      }
       const reason =
         cause instanceof Error && cause.message.startsWith("invalid_output:")
           ? cause.message
           : cause instanceof Error && cause.message === "invalid_result"
-            ? "invalid_output:response"
-            : cause instanceof Error && cause.message === "persistence"
-              ? "persistence"
-              : "provider";
+          ? "invalid_output:response"
+          : cause instanceof Error && cause.message === "persistence"
+          ? "persistence"
+          : "provider";
       await semanticRpc(admin, "fail_semantic_group", {
         caller_id: userId,
         target_job: job.id,

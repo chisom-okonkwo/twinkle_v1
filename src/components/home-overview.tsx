@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -14,7 +14,11 @@ import {
 import { useAuth } from "../providers/auth-provider";
 import { useCaptureConnections } from "../providers/capture-connections-provider";
 import { type NoteSummary, readCollection } from "../lib/collection";
-import { type NoteTheme, readThemes } from "../lib/themes";
+import {
+  type HomeDiscovery,
+  readHomeDiscovery,
+  respondHomeDiscovery,
+} from "../lib/home-discovery";
 import { notePresentation } from "../lib/note-title";
 import { accountName, AppBottomNav, AppHeader, Bloom } from "./app-chrome";
 import { Icon } from "./design/icons";
@@ -28,7 +32,7 @@ export function HomeOverview({ userId }: { userId: string }) {
   const { session } = useAuth();
   const { saved } = useCaptureConnections();
   const [notes, setNotes] = useState<NoteSummary[]>([]),
-    [theme, setTheme] = useState<NoteTheme | null>(null);
+    [discovery, setDiscovery] = useState<HomeDiscovery | null>(null);
   const [loading, setLoading] = useState(true),
     [notesError, setNotesError] = useState<string | null>(null),
     [themeError, setThemeError] = useState<string | null>(null);
@@ -41,7 +45,7 @@ export function HomeOverview({ userId }: { userId: string }) {
     const abort = new AbortController();
     controller.current = abort;
     setLoading(true);
-    setTheme(null);
+    setDiscovery(null);
     const current = () => active.current && version === generation.current;
     // A slow or failed connection snapshot must not hold up ordinary notes.
     const collection = readCollection("all", "", 0, abort.signal).then(
@@ -59,20 +63,22 @@ export function HomeOverview({ userId }: { userId: string }) {
     }).finally(() => {
       if (current()) setLoading(false);
     });
-    const themes = readThemes("all", abort.signal).then((result) => {
+    const discoveries = readHomeDiscovery(undefined, abort.signal).then(
+      (result) => {
+        if (!current()) return;
+        setDiscovery(
+          result.discovery,
+        );
+        setThemeError(null);
+      },
+    ).catch(() => {
       if (!current()) return;
-      setTheme(
-        result.themes.find((item) => item.note_count >= 2) ?? null,
-      );
-      setThemeError(null);
-    }).catch(() => {
-      if (!current()) return;
-      setTheme(null);
+      setDiscovery(null);
       setThemeError(
         "Saved connections could not be loaded. Your notes still work.",
       );
     });
-    await Promise.allSettled([collection, themes]);
+    await Promise.allSettled([collection, discoveries]);
   }, []);
   useFocusEffect(useCallback(() => {
     active.current = true;
@@ -91,6 +97,17 @@ export function HomeOverview({ userId }: { userId: string }) {
       listener.remove();
     };
   }, [load]));
+  useEffect(() => {
+    if (!discovery || !active.current || AppState.currentState !== "active") {
+      return;
+    }
+    // Presentation history never starts AI processing or blocks ordinary notes.
+    const abort = new AbortController();
+    void respondHomeDiscovery(discovery.id, "shown", abort.signal).catch(
+      () => {},
+    );
+    return () => abort.abort();
+  }, [discovery]);
   const name = accountName(session?.user.user_metadata);
   return (
     <Page>
@@ -123,25 +140,32 @@ export function HomeOverview({ userId }: { userId: string }) {
           <View style={[design.row, { gap: 8 }]}>
             <Bloom size={20} color="#81778d" />
             <Text style={s.insightLabel}>
-              {theme
+              {discovery
                 ? "A THREAD WORTH FOLLOWING"
                 : "A LITTLE SPACE FOR YOUR THOUGHTS"}
             </Text>
           </View>
-          <Text style={s.insightTitle}>
-            {theme ? theme.label : "A little room for what’s on your mind."}
+          <Text
+            style={[s.insightTitle, s.compactTitle]}
+            numberOfLines={discovery ? 4 : 3}
+          >
+            {discovery
+              ? discovery.card_text
+              : "A little room for what’s on your mind."}
           </Text>
-          <Text style={s.insightBody}>
-            {theme
-              ? theme.description
-              : "Keep a thought. Come back to an old one. Sometimes a connection just needs a little space."}
-          </Text>
-          {theme
+          {!discovery
+            ? (
+              <Text style={s.insightBody}>
+                Save a thought or revisit an old one.
+              </Text>
+            )
+            : null}
+          {discovery
             ? (
               <View style={[design.row, { gap: 8, marginTop: 18 }]}>
                 <Icon name="notes" size={18} color="#8e8597" />
                 <Text style={s.sourceCount}>
-                  Connected across {theme.note_count} of your notes
+                  Connected across {discovery.sources.length} of your notes
                 </Text>
               </View>
             )
@@ -151,10 +175,18 @@ export function HomeOverview({ userId }: { userId: string }) {
             style={(
               { pressed },
             ) => [s.insightAction, pressed && design.pressed]}
-            onPress={() => router.push(theme ? "/themes" : "/vibe")}
+            onPress={() =>
+              router.push(
+                discovery
+                  ? {
+                    pathname: "/home-discovery",
+                    params: { id: discovery.id },
+                  }
+                  : "/vibe",
+              )}
           >
             <Text style={s.insightActionText}>
-              {theme ? "Explore the connection" : "Explore your thoughts"}
+              {discovery ? "Explore the connection" : "Explore your thoughts"}
             </Text>
             <Icon name="arrow" size={18} color="#675975" />
           </Pressable>
@@ -302,7 +334,7 @@ const s = StyleSheet.create({
     borderColor: "#e4deec",
     borderRadius: 12,
     padding: 24,
-    minHeight: 345,
+    height: 345,
     overflow: "hidden",
   },
   art: {
@@ -327,6 +359,7 @@ const s = StyleSheet.create({
     color: colors.lilacInk,
     marginTop: 18,
   },
+  compactTitle: { flex: 1, fontSize: 26, lineHeight: 34 },
   insightBody: {
     fontFamily: fonts.sans,
     fontSize: 14,
