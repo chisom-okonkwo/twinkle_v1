@@ -9,8 +9,8 @@ export { MAX_NOTE_LENGTH, NOTES_PAGE_SIZE, NoteConflictError } from './notes-rep
 export type { Note, NoteVersion } from './notes-repository';
 
 export const listNotes = (userId: string, cursor?: NoteVersion) => createNotesRepository(getSupabase()).list(userId, cursor);
-export const getNote = (userId: string, id: string) => createNotesRepository(getSupabase()).get(userId, id);
-export const listAttachments = (noteId: string) => withDeadline(signal => createAttachmentsRepository(getSupabase()).list(noteId, signal), 15000);
+export const getNote = (userId: string, id: string, signal?: AbortSignal) => createNotesRepository(getSupabase()).get(userId, id, signal);
+export const listAttachments = (noteId: string, external?: AbortSignal) => withDeadline(signal => createAttachmentsRepository(getSupabase()).list(noteId, signal), 15000, external);
 export async function saveNoteWithAttachments(userId: string, noteId: string, content: string, captureIds: string[], previous?: NoteVersion, removedIds: string[] = [], initialCaptureId?: string, title?: string) {
   const saved = await withDeadline(signal => createAttachmentsRepository(getSupabase()).save(noteId, content, captureIds, previous?.updated_at, signal, initialCaptureId, title), 20000);
   void startSavedContext(userId, saved.id).catch(() => {});

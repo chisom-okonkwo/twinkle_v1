@@ -1,22 +1,25 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { NoteSummary } from "../lib/collection";
 import { cardText } from "../lib/collection-repository";
 import { loadSavedSource } from "../lib/captures";
 import { notePresentation } from "../lib/note-title";
 import { Icon } from "./design/icons";
-import { colors, design, IconButton } from "./design/primitives";
+import { colors, design } from "./design/primitives";
 import { fonts } from "./design/tokens";
 export const SavedNoteCard = memo(
   function SavedNoteCard(
-    { note, onOpen, onMenu, wide = false, searching = false }: {
+    { note, onOpen, onSelect, selecting = false, selected = false, wide = false, searching = false }: {
       note: NoteSummary;
       onOpen: (id: string) => void;
-      onMenu: (note: NoteSummary) => void;
+      onSelect: (note: NoteSummary) => void;
+      selecting?: boolean;
+      selected?: boolean;
       wide?: boolean;
       searching?: boolean;
     },
   ) {
+    const held = useRef(false);
     const [image, setImage] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
@@ -40,11 +43,17 @@ export const SavedNoteCard = memo(
     const { prose, checks } = cardText(note.content);
     const title = note.title.trim() || presentation.title;
     return (
-      <View style={s.card}>
+      <View style={[s.card, selected && { borderColor: colors.green }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Open note: ${title.slice(0, 100)}`}
-          onPress={() => onOpen(note.id)}
+          accessibilityLabel={`${selecting ? 'Select note' : 'Open note'}: ${title.slice(0, 100)}`}
+          accessibilityHint="Hold to select this note and more notes."
+          accessibilityState={{ selected }}
+          accessibilityActions={[{ name: 'select', label: selected ? 'Deselect note' : 'Select note' }]}
+          onAccessibilityAction={() => onSelect(note)}
+          onPressIn={() => { held.current = false; }}
+          onLongPress={() => { held.current = true; onSelect(note); }}
+          onPress={() => { if (!held.current) { if (selecting) onSelect(note); else onOpen(note.id); } }}
           style={({ pressed }) => pressed && design.pressed}
         >
           {note.photo_capture_id && !failed
@@ -130,22 +139,16 @@ export const SavedNoteCard = memo(
             </Text>
           </View>
         </Pressable>
-        <IconButton
-          name="more"
-          label={`Options for ${title.slice(0, 80)}`}
-          onPress={() => onMenu(note)}
-          style={[
-            s.menu,
-            Boolean(note.photo_capture_id) && !failed && s.photoMenu,
-          ]}
-          size={17}
-        />
+        {selecting ? <View pointerEvents="none" style={[s.menu, { backgroundColor: selected ? colors.green : colors.white, borderWidth: 1, borderColor: colors.green, borderRadius: 16, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }]}>
+          {selected ? <Icon name="check" size={17} color={colors.white} /> : null}
+        </View> : null}
       </View>
     );
   },
 );
 const s = StyleSheet.create({
   card: {
+    borderWidth: 1, borderColor: "transparent",
     borderRadius: 10,
     backgroundColor: colors.white,
     overflow: "hidden",

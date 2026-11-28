@@ -156,7 +156,7 @@ function Themes({ userId }: { userId: string }) {
   return (
     <Screen>
       <TextAction
-        title="‹ Serendipity"
+        title="‹ Bursts"
         onPress={() =>
           router.canGoBack() ? router.back() : router.replace("/discover")
         }

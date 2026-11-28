@@ -7,8 +7,8 @@ import { Action, Message, errorMessage, styles } from './ui';
 import { Confirmation, TextAction, noteStyles } from './note-ui';
 
 const labels = { topics: 'Topics', details: 'Details', intentions: 'Intentions', concerns: 'Concerns', open_questions: 'Open questions', emotions: 'Expressed feelings' };
-export function NoteContextPanel({ userId, note, noteDirty, disabled, onDirty, onSaved }: {
-  userId: string; note: Note; noteDirty: boolean; disabled: boolean; onDirty: (dirty: boolean) => void; onSaved?: () => void;
+export function NoteContextPanel({ userId, note, noteDirty, disabled, onDirty, onSaved, visible = true, automatic = true }: {
+  userId: string; note: Note; noteDirty: boolean; disabled: boolean; onDirty: (dirty: boolean) => void; onSaved?: () => void; visible?: boolean; automatic?: boolean;
 }) {
   const [data, setData] = useState<{ row: NoteContext; enabled: boolean; hash: string; version: string; checkedAt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,30 +34,31 @@ export function NoteContextPanel({ userId, note, noteDirty, disabled, onDirty, o
       if (!active.current || current !== request.current) return;
       setData({ row, enabled, hash, version: note.updated_at, checkedAt: Date.now() });
       setLoadError(null);
-      if (enabled && row.status === 'pending' && !starting.current) {
+      if (automatic && enabled && row.status === 'pending' && !starting.current) {
         starting.current = true;
         void startSavedContext(userId, note.id).catch(() => {}).finally(() => { starting.current = false; });
       }
     } catch (cause) { if (active.current && current === request.current) setLoadError(errorMessage(cause)); }
     finally { if (current === request.current) fetching.current = false; }
-  }, [userId, note.id, note.content, note.updated_at]);
+  }, [userId, note.id, note.content, note.updated_at, automatic]);
   const invalidate = useCallback(() => { active.current = false; request.current++; }, []);
   useEffect(() => {
+    if (!visible) { invalidate(); return; }
     active.current = true;
     void Promise.resolve().then(refresh);
     const listener = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh(); });
     return () => { invalidate(); listener.remove(); };
-  }, [refresh, invalidate]);
+  }, [refresh, invalidate, visible]);
   const row = data?.row;
   useEffect(() => {
-    if (!['pending', 'processing'].includes(row?.status ?? '')) return;
+    if (!visible || !['pending', 'processing'].includes(row?.status ?? '')) return;
     let checks = 0;
     const timer = setInterval(() => {
       if (++checks >= 40) { clearInterval(timer); return; }
       if (AppState.currentState === 'active' && !fetching.current) void refresh();
     }, 3000);
     return () => clearInterval(timer);
-  }, [row?.status, refresh]);
+  }, [row?.status, refresh, visible]);
 
   const current = Boolean(data && data.version === note.updated_at && data.hash === row?.source_hash && !noteDirty);
   let generated: GeneratedContext | null = null;

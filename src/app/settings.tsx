@@ -84,6 +84,34 @@ export default function SettingsRoute() {
               notes.
             </Text>
           </View>
+          <View style={styles.card}>
+            <SheetRow
+              icon="bookmark"
+              title="Reading tray"
+              onPress={() =>
+                router.navigate({ pathname: "/vibe", params: { view: "tray" } })}
+            />
+            <SheetRow
+              icon="shuffle"
+              title="Hidden from Bursts"
+              onPress={() =>
+                router.navigate({ pathname: "/vibe", params: { view: "hidden" } })}
+            />
+            <SheetRow
+              icon="sparkles"
+              title="Themes in your notes"
+              onPress={() => router.push("/themes")}
+            />
+            <SheetRow
+              icon="calendar"
+              title="Flashbacks"
+              onPress={() =>
+                router.navigate({
+                  pathname: "/vibe",
+                  params: { view: "flashbacks" },
+                })}
+            />
+          </View>
           <Message text={error} error />
           <Action
             title={busy ? "Signing out…" : "Sign out"}

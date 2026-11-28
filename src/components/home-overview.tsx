@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   AppState,
   Image,
   Pressable,
@@ -13,14 +12,12 @@ import {
 } from "react-native";
 import { useAuth } from "../providers/auth-provider";
 import { useCaptureConnections } from "../providers/capture-connections-provider";
-import { type NoteSummary, readCollection } from "../lib/collection";
 import {
   type HomeDiscovery,
   readHomeDiscovery,
   respondHomeDiscovery,
 } from "../lib/home-discovery";
-import { notePresentation } from "../lib/note-title";
-import { accountName, AppBottomNav, AppHeader, Bloom } from "./app-chrome";
+import { accountName, AppHeader, Bloom } from "./app-chrome";
 import { Icon } from "./design/icons";
 import { colors, design, Page } from "./design/primitives";
 import { fonts } from "./design/tokens";
@@ -31,38 +28,19 @@ import { RelatedNotesPanel } from "./related-notes-panel";
 export function HomeOverview({ userId }: { userId: string }) {
   const { session } = useAuth();
   const { saved } = useCaptureConnections();
-  const [notes, setNotes] = useState<NoteSummary[]>([]),
-    [discovery, setDiscovery] = useState<HomeDiscovery | null>(null);
+  const [discovery, setDiscovery] = useState<HomeDiscovery | null>(null);
   const [loading, setLoading] = useState(true),
-    [notesError, setNotesError] = useState<string | null>(null),
     [themeError, setThemeError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null),
     generation = useRef(0),
     active = useRef(false);
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = true) => {
     controller.current?.abort();
     const version = ++generation.current;
     const abort = new AbortController();
     controller.current = abort;
-    setLoading(true);
-    setDiscovery(null);
+    if (!quiet) setLoading(true);
     const current = () => active.current && version === generation.current;
-    // A slow or failed connection snapshot must not hold up ordinary notes.
-    const collection = readCollection("all", "", 0, abort.signal).then(
-      (result) => {
-        if (!current()) return;
-        setNotes(result.items.slice(0, 4));
-        setNotesError(null);
-      },
-    ).catch(() => {
-      if (current()) {
-        setNotesError(
-          "Your recent notes could not be loaded. Please retry.",
-        );
-      }
-    }).finally(() => {
-      if (current()) setLoading(false);
-    });
     const discoveries = readHomeDiscovery(undefined, abort.signal).then(
       (result) => {
         if (!current()) return;
@@ -78,7 +56,8 @@ export function HomeOverview({ userId }: { userId: string }) {
         "Saved connections could not be loaded. Your notes still work.",
       );
     });
-    await Promise.allSettled([collection, discoveries]);
+    await discoveries;
+    if (current()) setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => {
     active.current = true;
@@ -118,18 +97,16 @@ export function HomeOverview({ userId }: { userId: string }) {
         refreshControl={
           <RefreshControl
             refreshing={loading}
-            onRefresh={() => void load()}
+            onRefresh={() => void load(false)}
             tintColor={colors.green}
           />
         }
       >
         <View style={s.heading}>
-          <Text style={design.eyebrow}>YOUR MIND, A LITTLE CLEARER</Text>
           <Text style={s.greeting} accessibilityRole="header">
             Hello{name ? `, ${name}` : ", there"}
             <Text style={{ color: "#929c7a" }}>.</Text>
           </Text>
-          <Text style={s.subtitle}>Let’s see what’s been on your mind.</Text>
         </View>
         <View style={s.insight}>
           <Image
@@ -175,15 +152,9 @@ export function HomeOverview({ userId }: { userId: string }) {
             style={(
               { pressed },
             ) => [s.insightAction, pressed && design.pressed]}
-            onPress={() =>
-              router.push(
-                discovery
-                  ? {
-                    pathname: "/home-discovery",
-                    params: { id: discovery.id },
-                  }
-                  : "/vibe",
-              )}
+            onPress={() => discovery
+              ? router.push({ pathname: '/home-discovery', params: { id: discovery.id } })
+              : router.navigate('/vibe')}
           >
             <Text style={s.insightActionText}>
               {discovery ? "Explore the connection" : "Explore your thoughts"}
@@ -213,102 +184,10 @@ export function HomeOverview({ userId }: { userId: string }) {
             />
           )
           : null}
-        <View style={s.recentHeading}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={s.sectionTitle}>Right where you left off</Text>
-            <Text style={s.small}>A few thoughts, still unfolding.</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate("/notes")}
-            style={s.allNotes}
-          >
-            <Text style={s.allText}>All notes</Text>
-            <Icon name="arrow" size={17} color={colors.green} />
-          </Pressable>
-        </View>
-        <Message text={notesError} error />
-        {notesError
-          ? (
-            <TextAction
-              title="Retry recent notes"
-              onPress={() => void load()}
-              disabled={loading}
-            />
-          )
-          : null}
-        {loading && !notes.length
-          ? (
-            <ActivityIndicator
-              color={colors.green}
-              accessibilityLabel="Loading your recent notes"
-            />
-          )
-          : notes.map((note) => {
-            const presentation = notePresentation(note);
-            return (
-              <Pressable
-                key={note.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Open note: ${presentation.title}`}
-                onPress={() =>
-                  router.push({ pathname: "/note", params: { id: note.id } })}
-                style={(
-                  { pressed },
-                ) => [s.recentRow, pressed && design.pressed]}
-              >
-                <View
-                  style={[s.noteIcon, {
-                    backgroundColor: note.has_photo
-                      ? "#e7ecdf"
-                      : note.has_audio
-                      ? "#f0e5e9"
-                      : "#f2eddf",
-                  }]}
-                >
-                  <Icon
-                    name={note.has_photo
-                      ? "image"
-                      : note.has_audio
-                      ? "mic"
-                      : "text"}
-                    size={19}
-                    color={colors.green}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={s.noteTitle} numberOfLines={1}>
-                    {presentation.title}
-                  </Text>
-                  <Text style={s.preview} numberOfLines={1}>
-                    {presentation.preview || (note.has_photo || note.has_audio
-                      ? "An attached moment worth keeping."
-                      : note.content)}
-                  </Text>
-                  <Text style={s.small}>
-                    {new Date(note.updated_at).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </Text>
-                </View>
-                <Icon name="chevron" size={16} color={colors.faint} />
-              </Pressable>
-            );
-          })}
-        {!loading && !notesError && !notes.length
-          ? (
-            <Text style={s.subtitle}>
-              A little quiet here. Tap + to keep your first thought.
-            </Text>
-          )
-          : null}
         <Text style={s.footer}>
           You don’t have to hold it all in your head.
         </Text>
       </ScrollView>
-      <AppBottomNav active="Home" />
     </Page>
   );
 }

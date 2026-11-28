@@ -136,9 +136,13 @@ export function KeepThoughtSheet(
     </Sheet>
   );
 }
-export type MainTab = "Home" | "Notes" | "Serendipity";
+export type MainTab = "Home" | "Notes" | "Bursts";
 export function AppBottomNav(
-  { active, onSearch }: { active: MainTab; onSearch?: () => void },
+  { active, onSearch, hideDock = false }: {
+    active: MainTab;
+    onSearch?: () => void;
+    hideDock?: boolean;
+  },
 ) {
   const [open, setOpen] = useState(false);
   const [keyboardShown, setKeyboardShown] = useState(false);
@@ -161,37 +165,41 @@ export function AppBottomNav(
   if (keyboardShown) return null;
   return (
     <>
-      <View
-        pointerEvents="box-none"
-        style={[s.dock, { bottom: Math.max(insets.bottom, 10) + 86 }]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Find a thought in your notes"
-          style={({ pressed }) => [s.searchPill, pressed && design.pressed]}
-          onPress={() =>
-            onSearch ? onSearch() : router.navigate({
-              pathname: "/notes",
-              params: { focus: String(Date.now()) },
-            })}
-        >
-          <Icon name="search" size={20} color={colors.muted} />
-          <Text style={s.searchPrompt}>Find a thought…</Text>
-          <Icon name="arrow" size={16} color={colors.muted} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Capture a thought"
-          accessibilityState={{ expanded: open }}
-          onPress={() => {
-            Keyboard.dismiss();
-            setOpen(true);
-          }}
-          style={({ pressed }) => [s.add, pressed && design.pressed]}
-        >
-          <Icon name="plus" size={27} color="#fffef6" />
-        </Pressable>
-      </View>
+      {!hideDock
+        ? (
+          <View
+            pointerEvents="box-none"
+            style={[s.dock, { bottom: Math.max(insets.bottom, 10) + 86 }]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Find a thought in your notes"
+              style={({ pressed }) => [s.searchPill, pressed && design.pressed]}
+              onPress={() =>
+                onSearch ? onSearch() : router.navigate({
+                  pathname: "/notes",
+                  params: { focus: String(Date.now()) },
+                })}
+            >
+              <Icon name="search" size={20} color={colors.muted} />
+              <Text style={s.searchPrompt}>Find a thought…</Text>
+              <Icon name="arrow" size={16} color={colors.muted} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Capture a thought"
+              accessibilityState={{ expanded: open }}
+              onPress={() => {
+                Keyboard.dismiss();
+                setOpen(true);
+              }}
+              style={({ pressed }) => [s.add, pressed && design.pressed]}
+            >
+              <Icon name="plus" size={27} color="#fffef6" />
+            </Pressable>
+          </View>
+        )
+        : null}
       <View
         accessibilityRole="tablist"
         style={[s.nav, { paddingBottom: Math.max(insets.bottom, 10) }]}
@@ -200,7 +208,7 @@ export function AppBottomNav(
           label: "Notes",
           icon: "notes",
           path: "/notes",
-        }, { label: "Serendipity", icon: "shuffle", path: "/vibe" }] as const)
+        }, { label: "Bursts", icon: "shuffle", path: "/vibe" }] as const)
           .map((tab) => (
             <Pressable
               key={tab.label}

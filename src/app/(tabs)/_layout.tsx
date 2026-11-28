@@ -1,0 +1,26 @@
+import { Tabs } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
+import { AppBottomNav } from '../../components/app-chrome';
+import { colors } from '../../components/design/tokens';
+
+export default function MainTabs() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduced(value); }).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => { active = false; sub.remove(); };
+  }, []);
+  return <Tabs screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', sceneStyle: { backgroundColor: colors.canvas } }}
+    tabBar={({ state }) => {
+      const name = state.routes[state.index].name;
+      return <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 240, maxWidth: 600, width: '100%', alignSelf: 'center', marginHorizontal: 'auto' }}>
+        <AppBottomNav active={name === 'notes' ? 'Notes' : name === 'vibe' ? 'Bursts' : 'Home'} hideDock={name === 'vibe'} />
+      </View>;
+    }}>
+    <Tabs.Screen name="index" options={{ title: 'Home' }} />
+    <Tabs.Screen name="notes" options={{ title: 'Notes' }} />
+    <Tabs.Screen name="vibe" options={{ title: 'Bursts' }} />
+  </Tabs>;
+}

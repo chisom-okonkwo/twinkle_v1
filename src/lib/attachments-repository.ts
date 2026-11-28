@@ -19,10 +19,11 @@ export function createAttachmentsRepository(client: SupabaseClient<Database>) {
       if (error) throw error;
       return data ?? [];
     },
-    async save(noteId: string, content: string, captureIds: string[], expected?: string, signal?: AbortSignal, initialCaptureId?: string, title?: string) {
+    async save(noteId: string, content: string, captureIds: string[], expected?: string, signal?: AbortSignal, initialCaptureId?: string, title?: string, accessToken?: string) {
       if (content.trim() || !captureIds.length) validateNoteContent(content);
       if (captureIds.length > MAX_NOTE_ATTACHMENTS || new Set(captureIds).size !== captureIds.length) throw new Error('Keep up to 10 different photos or recordings in one note.');
       let query = client.rpc('save_note_with_attachments', { target_id: noteId, body: content, capture_ids: captureIds, ...(expected ? { expected_updated_at: expected } : {}), ...(initialCaptureId ? { initial_capture_id: initialCaptureId } : {}), ...(title !== undefined ? { note_title: normalizeNoteTitle(title) } : {}) });
+      if (accessToken) query = query.setHeader('Authorization', 'Bearer ' + accessToken);
       if (signal) query = query.abortSignal(signal);
       const { data, error } = await query.single();
       if (error?.message.includes('NOTE_CONFLICT') || error?.code === '23505') throw new NoteConflictError();

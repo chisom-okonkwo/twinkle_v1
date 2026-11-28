@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      burst_signals: {
+        Row: {
+          current_card_id: string | null
+          revision: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          current_card_id?: string | null
+          revision?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          current_card_id?: string | null
+          revision?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       context_preferences: {
         Row: {
           enabled: boolean
@@ -764,6 +785,15 @@ export type Database = {
         Args: { caller_id: string; run_token: string; scope: string }
         Returns: undefined
       }
+      bursts_state: {
+        Args: {
+          action_id?: string
+          command?: string
+          expected_revision?: number
+          target_id?: string
+        }
+        Returns: Json
+      }
       cache_semantic_validation: {
         Args: {
           caller_id: string
@@ -1034,6 +1064,7 @@ export type Database = {
         Args: { caller_id: string; claim_token: string; target_job: string }
         Returns: Json
       }
+      prepare_bursts_backlog: { Args: never; Returns: number }
       prepare_semantic_scope: {
         Args: {
           caller_id: string
@@ -1044,6 +1075,8 @@ export type Database = {
         }
         Returns: Json
       }
+      read_bursts_hidden: { Args: { page_offset?: number }; Returns: Json }
+      read_bursts_tray: { Args: { page_offset?: number }; Returns: Json }
       read_home_discovery: { Args: { target_id?: string }; Returns: Json }
       read_note_collection: {
         Args: {

@@ -1,6 +1,6 @@
 # Twinkle's new interface
 
-Twinkle now uses the supplied **Still Notes App** design: a Home overview with saved connections and recent notes, a separate Notes library with search/media filters, Serendipity discovery, the revised editor, floating search/+ controls and profile settings. See the [screen mapping, assets, checks and Android review](docs/STILL-DESIGN.md). The [collection migration guide](docs/UI-MAKEOVER.md) documents the existing data queries. The isolated older sample remains at `/preview` and through **Explore the new design** on sign-in.
+Twinkle now uses the supplied **Still Notes App** design: a Home overview with saved connections and recent notes, a separate Notes library with search/media filters, Bursts rediscovery, the revised editor, floating search/+ controls and profile settings. See the [screen mapping, assets, checks and Android review](docs/STILL-DESIGN.md). The [collection migration guide](docs/UI-MAKEOVER.md) documents the existing data queries. The isolated older sample remains at `/preview` and through **Explore the new design** on sign-in.
 
 Home now selects an evidence-grounded discovery with a short personal card and an evidence view. See [processing, privacy, cadence and Android checks](docs/HOME-DISCOVERY.md) and the [repeatable evaluation and limitations](docs/HOME-DISCOVERY-EVALUATION.md).
 
@@ -160,7 +160,7 @@ FR-14 and FR-15 add optional, user-confirmed source attribution (also searchable
 
 ## Phase 2: capture connections and discovery
 
-FR-16 shows optional related older thoughts after a save, without delaying capture. FR-17 adds **Discover thoughts** with **Surprise me**, **Explore this topic**, persistent feedback and no repeats within a round. Older unseen thoughts come first; newer or recently seen thoughts can fill gaps. Discovery itself uses no AI requests. [Implementation, migrations, verification, limits and Android checks](docs/DISCOVERY.md). FR-18 now extends this foundation; see the import guide below.
+FR-16 shows optional related older thoughts after a save, without delaying capture. The original FR-17 Surprise me/topic screen has been replaced by **Bursts**, a direct swipe deck with a reading tray, permanent 50-readable-note unlock, cooldowns and private source exclusions. Ordinary search remains in Notes; Home connections stay separate. Bursts adds no provider calls. See [Bursts deployment, behavior, verification and Android review](docs/BURSTS.md). [Implementation, migrations, verification, limits and Android checks](docs/DISCOVERY.md). FR-18 now extends this foundation; see the import guide below.
 
 ## Phase 2: historical note import
 
@@ -172,7 +172,7 @@ The note editor’s bottom toolbar offers **Photo** and **Audio**. Keep media wi
 
 ## Phase 2: themes and related groups
 
-FR-19/20 add **Discover thoughts → Themes in your notes**. Private persistent embeddings connect coherent subjects across different wording, including titles and imports. Two-note groups are useful; recurrence requires three reliably dated notes across two local dates. All time/Past 90 days, original evidence, saved names/dismissals and durable background progress keep discovery inspectable. Imports wait for an explicit choice; unchanged results reuse cached work. See [deployment, evaluation, limitations and Android testing](docs/THEMES.md).
+FR-19/20 add **Themes in your notes**, available from Settings. Private persistent embeddings connect coherent subjects across different wording, including titles and imports. Two-note groups are useful; recurrence requires three reliably dated notes across two local dates. All time/Past 90 days, original evidence, saved names/dismissals and durable background progress keep discovery inspectable. Imports wait for an explicit choice; unchanged results reuse cached work. See [deployment, evaluation, limitations and Android testing](docs/THEMES.md).
 
 ## Phase 2: revisiting thinking
 
@@ -181,3 +181,7 @@ FR-21/22 add optional **Explore across time** comparisons from themes and **Revi
 ## Editable note titles
 
 Notes now have an optional title above the body. Imported Keep titles can be renamed or cleared while original content, dates and provenance remain intact. Titles save atomically with text/media and update cards and search. [Migration, verification and Android checks](docs/NOTE-TITLES.md).
+
+## Focused usability corrections
+
+Home is simpler, Notes loads while scrolling and supports long-press selection/bulk deletion, and the editor auto-saves with private recovery. Home/Notes/Bursts now share one tab layout; Bursts subscriptions and swipe transitions are corrected. See [behavior, recovery limits, verification and Android review](docs/UX-CORRECTIONS.md).

@@ -35,9 +35,10 @@ export function createNotesRepository(client: SupabaseClient<Database>) {
       if (error) throw error;
       return data;
     },
-    async get(userId: string, id: string) {
-      const { data, error } = await client.from('notes').select('*')
-        .eq('user_id', userId).eq('id', id).maybeSingle();
+    async get(userId: string, id: string, signal?: AbortSignal) {
+      let query = client.from('notes').select('*').eq('user_id', userId).eq('id', id);
+      if (signal) query = query.abortSignal(signal);
+      const { data, error } = await query.maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('This note is no longer available. It may have been deleted in another session.');
       return data;

@@ -1,5 +1,7 @@
 # FR-16 and FR-17 — Capture connections and intentional discovery
 
+**Current interface:** the original Surprise me/topic discovery screen described below has been replaced by [Bursts](BURSTS.md). The FR-16 capture connection and shared infrastructure remain unchanged.
+
 Implemented October 25, 2026, using the Phase 2 Functional Requirements Specification as the authoritative functional reference, alongside the V1 technical reference and existing calm UI. FR-13 search and FR-15 relationships already existed and are reused. No `PROGRESS.md` exists; this guide records completion, verification and limitations. No FR-18 or later capability is included.
 
 ## Capture connections (FR-16)

@@ -35,10 +35,8 @@ function Routes() {
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
         <Stack.Protected guard={Boolean(session)}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="notes" />
+          <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" />
-          <Stack.Screen name="vibe" />
           <Stack.Screen name="note" />
           <Stack.Screen name="search" />
           <Stack.Screen name="discover" />
