@@ -9,10 +9,10 @@ test('optional titles are normalized, Unicode-aware and bounded without changing
   assert.throws(() => normalizeNoteTitle('a'.repeat(301)), /300/);
   assert.throws(() => normalizeNoteTitle('Title\x01with control'), /300/);
 });
-test('explicit titles show the whole body in previews; clearing one restores the first-line fallback', () => {
+test('only saved titles are displayed; untitled notes keep the first line in their body preview', () => {
   const base = {content:'First line belongs to the body.\nSecond line.',capture_method:'text',import_metadata:{title:'Original immutable Keep title'}};
   assert.deepEqual(notePresentation({...base,title:'Edited title'}), {title:'Edited title',preview:base.content});
-  assert.deepEqual(notePresentation({...base,title:''}), {title:'First line belongs to the body.',preview:'Second line.'});
+  assert.deepEqual(notePresentation({...base,title:''}), {title:'',preview:base.content});
   assert.equal(notePresentation({...base,content:'',title:'My photo',capture_method:'image'}).title,'My photo');
-  assert.equal(notePresentation({...base,content:'',title:'',capture_method:'audio'}).title,'Audio note');
+  assert.equal(notePresentation({...base,content:'',title:'',capture_method:'audio'}).title,'');
 });

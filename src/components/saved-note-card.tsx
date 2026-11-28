@@ -41,12 +41,13 @@ export const SavedNoteCard = memo(
     }, [note.photo_capture_id, note.updated_at]);
     const presentation = notePresentation(note);
     const { prose, checks } = cardText(note.content);
-    const title = note.title.trim() || presentation.title;
+    const title = presentation.title;
+    const accessibleName = title || (searching ? note.preview : note.content).trim().slice(0, 100) || (note.has_photo ? 'Note with a photo' : note.has_audio ? 'Note with a recording' : 'Note');
     return (
       <View style={[s.card, selected && { borderColor: colors.green }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${selecting ? 'Select note' : 'Open note'}: ${title.slice(0, 100)}`}
+          accessibilityLabel={`${selecting ? 'Select note' : 'Open note'}: ${accessibleName.slice(0, 100)}`}
           accessibilityHint="Hold to select this note and more notes."
           accessibilityState={{ selected }}
           accessibilityActions={[{ name: 'select', label: selected ? 'Deselect note' : 'Select note' }]}
@@ -75,7 +76,7 @@ export const SavedNoteCard = memo(
             )
             : null}
           <View style={s.content}>
-            <Text style={s.title} numberOfLines={wide ? 2 : 3}>{title}</Text>
+            {title ? <Text style={s.title} numberOfLines={wide ? 2 : 3}>{title}</Text> : null}
             {searching
               ? (
                 <Text style={s.body} numberOfLines={4}>

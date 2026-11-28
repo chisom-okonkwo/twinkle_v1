@@ -9,10 +9,5 @@ export function normalizeNoteTitle(value: string) {
 }
 
 export function notePresentation(note: { title?: string | null; content: string; capture_method: string }) {
-  const lines = note.content.trim().split(/\r?\n/);
-  const explicit = note.title?.trim();
-  const title = explicit || (lines[0]
-    ? lines[0].slice(0, 160) + (lines[0].length > 160 ? '…' : '')
-    : note.capture_method === 'image' ? 'Photo note' : note.capture_method === 'audio' ? 'Audio note' : 'Note with attachments');
-  return { title, preview: (explicit ? lines : lines.slice(1)).join('\n').trim().slice(0, 500) };
+  return { title: note.title?.trim() || '', preview: note.content.trim().slice(0, 500) };
 }

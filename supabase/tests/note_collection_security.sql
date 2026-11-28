@@ -32,6 +32,19 @@ do $$declare page jsonb;next_page jsonb;found_note jsonb;begin
  delete from public.notes where id=current_setting('test.collection_note')::uuid;
  if jsonb_array_length(public.read_note_collection('image','',0)->'items')<>0 then raise exception 'Deleted note remained in photo filter';end if;
 end $$;
+-- Card headings use only editable saved titles, including ranked search results.
+do $$declare note_id uuid;page jsonb;item jsonb;query text;expected text;begin
+ insert into public.notes(content) values('Violetwatercolour is the first sentence. Keep the full body.') returning id into note_id;
+ foreach expected in array array['','A separate saved heading',''] loop
+  update public.notes set title=expected where id=note_id;
+  foreach query in array array['','violetwatercolour'] loop
+   page=public.read_note_collection('all',query,0);
+   select value into item from jsonb_array_elements(page->'items') where value->>'id'=note_id::text;
+   if item is null or item->>'title' is distinct from expected then raise exception 'Collection invented or lost a saved heading';end if;
+   if item->>'content'<>'Violetwatercolour is the first sentence. Keep the full body.' then raise exception 'Title change altered body preview';end if;
+  end loop;
+ end loop;
+end $$;
 select set_config('request.jwt.claims',json_build_object('sub',current_setting('test.collection_b'),'role','authenticated')::text,true);
 do $$declare page jsonb;begin
  page=public.read_note_collection('all','',0);

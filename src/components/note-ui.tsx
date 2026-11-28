@@ -37,9 +37,9 @@ export const NoteCard = memo(function NoteCard({ note, onOpen }: { note: Note; o
   const imported = importProvenance(note.import_metadata);
   const { title, preview } = notePresentation(note);
   return <Pressable onPress={() => onOpen(note.id)} accessibilityRole="button"
-    accessibilityLabel={`Open note: ${title.slice(0, 100)}`}
+    accessibilityLabel={`Open note: ${(title || preview || 'Note with attachments').slice(0, 100)}`}
     style={({ pressed }) => [noteStyles.card, pressed && noteStyles.cardPressed]}>
-    <Text style={noteStyles.noteTitle} numberOfLines={2}>{title}</Text>
+    {title ? <Text style={noteStyles.noteTitle} numberOfLines={2}>{title}</Text> : null}
     {preview ? <Text style={noteStyles.preview} numberOfLines={3}>{preview}</Text> : null}
     <Text style={noteStyles.meta}>{imported ? 'Imported · ' : note.capture_method === 'image' ? 'Photo · ' : note.capture_method === 'audio' ? 'Audio · ' : ''}Edited {formatNoteDate(note.updated_at)}</Text>
   </Pressable>;
