@@ -12,7 +12,7 @@ Optionally choose **Extract text** or **Transcribe recording**, review and edit 
 
 Up to **10 photos/recordings** can belong to one note. Photos use the existing JPEG normalization with no resizing, up to 20 MiB; recordings use the existing five-minute/5 MiB limit. Audio-file import is not added; Audio records a new clip. Existing camera/microphone permissions are reused. No new native module or development build is required beyond the current SDK 58 app.
 
-Attachments display inside the note. Only one attachment preview is expanded at once to bound memory and downloads. Signed URLs and the existing working private download/playback implementation are reused. Removing saved attachments is staged until Save and can be undone. Removing media does not remove written or transcribed text. Deleting the last attachment from an otherwise empty note requires adding text or deleting the note instead.
+Attachments display inside the note. The sketch makeover displays audio rows followed by a two-column photo grid, including single/odd images. Only the selected audio row mounts its player; full thumbnail downloads are limited to two at a time. Stable add order is persisted with `display_order`; see [Sketch UI implementation](SKETCH-UI-IMPLEMENTATION.md). Signed URLs and the existing working private download/playback implementation are reused. Removing saved attachments is staged until Save and can be undone. Removing media does not remove written or transcribed text. Deleting the last attachment from an otherwise empty note requires adding text or deleting the note instead.
 
 ## Persistence and security
 

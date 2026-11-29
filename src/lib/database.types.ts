@@ -128,18 +128,21 @@ export type Database = {
       }
       note_attachments: {
         Row: {
+          display_order: number
           capture_id: string
           created_at: string
           note_id: string
           user_id: string
         }
         Insert: {
+          display_order?: number
           capture_id: string
           created_at?: string
           note_id: string
           user_id: string
         }
         Update: {
+          display_order?: number
           capture_id?: string
           created_at?: string
           note_id?: string

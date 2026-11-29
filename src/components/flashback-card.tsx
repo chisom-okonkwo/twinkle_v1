@@ -1,3 +1,4 @@
+import { colors } from './design/tokens';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, router } from 'expo-router';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
@@ -55,10 +56,10 @@ export function FlashbackCard({ userId, showPreferences = true }: { userId: stri
     }
   }
   return (
-    <View style={[styles.card, { backgroundColor: '#eef0e9', gap: 8 }]}>
+    <View style={[styles.card, { backgroundColor: colors.soft, gap: 8 }]}>
       <Text style={noteStyles.eyebrow}>A THOUGHT TO REVISIT</Text>
       {loading && !item ? (
-        <ActivityIndicator accessibilityLabel="Looking for a flashback" color="#465a39" />
+        <ActivityIndicator accessibilityLabel="Looking for a flashback" color={colors.ink} />
       ) : null}
       {item ? (
         <>

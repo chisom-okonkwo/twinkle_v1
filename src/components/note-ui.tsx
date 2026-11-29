@@ -5,7 +5,8 @@ import { importProvenance } from '../lib/import-provenance';
 import { notePresentation } from '../lib/note-title';
 import type { Note } from '../lib/notes';
 import { Action, styles } from './ui';
-import { fonts } from './design/tokens';
+import { SketchOutline } from './design/sketch';
+import { fonts, colors } from './design/tokens';
 
 export function TextAction({ title, onPress, disabled, destructive = false }: {
   title: string; onPress: () => void; disabled?: boolean; destructive?: boolean;
@@ -23,7 +24,7 @@ export function Confirmation({ visible, title, description, confirmLabel, cancel
 }) {
   return <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
     <View style={noteStyles.backdrop}>
-      <View accessibilityViewIsModal style={noteStyles.dialog}>
+      <View accessibilityViewIsModal style={noteStyles.dialog}><SketchOutline radius={24}/>
         <Text accessibilityRole="header" style={noteStyles.heading}>{title}</Text>
         <Text style={styles.subtitle}>{description}</Text>
         <Action title={cancelLabel} onPress={onCancel} secondary />
@@ -50,30 +51,30 @@ export function formatNoteDate(value: string) {
 }
 
 export const noteStyles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#f5f6f3' },
+  page: { flex: 1, backgroundColor: colors.soft },
   container: { flex: 1, width: '100%', maxWidth: 680, alignSelf: 'center' },
   toolbar: { paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  brand: { color: '#465a39', fontWeight: '700', fontSize: 21, letterSpacing: -0.5 },
+  brand: {fontFamily: fonts.sans,  color: colors.ink,  fontSize: 21,  },
   hero: { gap: 12, paddingTop: 20, paddingBottom: 24 },
-  eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 1.8, color: '#777c78' },
-  heading: { fontFamily: fonts.serif, fontSize: 23, lineHeight: 30, color: '#333830' },
+  eyebrow: {fontFamily: fonts.sans,  fontSize: 12,   color: colors.muted },
+  heading: { fontFamily: fonts.serif, fontSize: 23, lineHeight: 30, color: colors.ink },
   list: { paddingHorizontal: 20, paddingBottom: 24 },
   separator: { height: 12 },
-  card: { backgroundColor: '#fff', borderRadius: 16, padding: 20, gap: 12, borderWidth: 1, borderColor: '#e9ece6' },
-  cardPressed: { backgroundColor: '#eef0e9' },
-  noteTitle: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 27, color: '#333830' },
-  preview: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 24, color: '#62695f' },
-  meta: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 19, color: '#808475' },
+  card: { backgroundColor: colors.white, borderRadius: 16, padding: 20, gap: 12, borderWidth: 1, borderColor: colors.boundary },
+  cardPressed: { backgroundColor: colors.soft },
+  noteTitle: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 27, color: colors.ink },
+  preview: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 24, color: colors.muted },
+  meta: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.muted },
   textAction: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  actionText: { fontFamily: fonts.medium, fontSize: 15, color: '#58634a' },
+  actionText: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
   state: { paddingVertical: 48, gap: 14, alignItems: 'center' },
-  stateText: { fontSize: 16, lineHeight: 25, color: '#62695f', textAlign: 'center', maxWidth: 300 },
+  stateText: {fontFamily: fonts.sans,  fontSize: 16, lineHeight: 25, color: colors.muted, textAlign: 'center', maxWidth: 300 },
   banner: { paddingVertical: 12, gap: 8 },
   footer: { paddingVertical: 20, gap: 10 },
   editorBody: { flexGrow: 1, padding: 24, gap: 16 },
-  editorTitle: { padding: 0, paddingVertical: 8, fontSize: 28, lineHeight: 36, fontWeight: '600', color: '#292e2d' },
-  editor: { flex: 1, minHeight: 300, padding: 0, paddingTop: 8, fontSize: 20, lineHeight: 31, color: '#292e2d', textAlignVertical: 'top' },
-  editorMeta: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#e9ece6' },
+  editorTitle: {fontFamily: fonts.sans,  padding: 0, paddingVertical: 8, fontSize: 28, lineHeight: 36,  color: colors.ink },
+  editor: {fontFamily: fonts.sans,  flex: 1, minHeight: 300, padding: 0, paddingTop: 8, fontSize: 20, lineHeight: 31, color: colors.ink, textAlignVertical: 'top' },
+  editorMeta: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.boundary },
   backdrop: { flex: 1, backgroundColor: 'rgba(32, 27, 45, 0.35)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  dialog: { backgroundColor: '#f5f6f3', width: '100%', maxWidth: 400, padding: 24, borderRadius: 20, gap: 18 },
+  dialog: { backgroundColor: colors.soft, width: '100%', maxWidth: 400, padding: 24, borderRadius: 20, gap: 18 },
 });

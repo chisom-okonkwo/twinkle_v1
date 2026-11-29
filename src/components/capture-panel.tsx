@@ -1,14 +1,17 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, setIsAudioActiveAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { openSettings } from 'expo-linking';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { loadThumbnailSource } from '../lib/preview-pool';
 import { microphonePermissionIssue } from '../lib/microphone-permission';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Platform, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, Pressable, Platform, Text, TextInput, View } from 'react-native';
 import { type CaptureAsset, type CaptureDraft, type CaptureKind, type CaptureRecord, discardDraft, downloadSource, localAsset, MAX_RECORDING_SECONDS, processCapture, prepareCapture, removeLocalAsset, sourceUrl, stageCapture, unfinishedCaptures } from '../lib/captures';
 import { Confirmation, noteStyles, TextAction } from './note-ui';
 import { Action, errorMessage, Message, styles } from './ui';
+import { SketchOutline } from './design/sketch';
+import { fonts } from './design/tokens';
 import { colors, IconButton } from './design/primitives';
 
 export function AudioPreview({ uri, onRetry }: { uri: string; onRetry: () => void }) {
@@ -33,16 +36,16 @@ export function AudioPreview({ uri, onRetry }: { uri: string; onRetry: () => voi
     finally { setStarting(false); }
   }
   return <View style={{ gap: 8 }}>
-    <View style={{ backgroundColor: '#2d3530', borderRadius: 15, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconButton name={status.playing ? 'pause' : 'play'} label={!status.isLoaded ? 'Loading audio' : status.playing ? 'Pause recording' : 'Play recording'} disabled={!status.isLoaded || starting} onPress={() => void togglePlayback()} style={{ backgroundColor: colors.white, width: 36, height: 36 }} size={18} />
-      <View accessibilityRole="progressbar" accessibilityLabel="Recording playback progress" accessibilityValue={{ min: 0, max: 100, now: status.duration > 0 ? Math.round(status.currentTime / status.duration * 100) : 0 }} style={{ flex: 1, height: 4, backgroundColor: '#768370', borderRadius: 3 }}><View style={{ width: `${Math.min(100, status.duration > 0 ? status.currentTime / status.duration * 100 : 0)}%`, height: 4, backgroundColor: colors.accent, borderRadius: 3 }} /></View>
-      <Text style={{ color: colors.white, fontSize: 11, fontVariant: ['tabular-nums'] }}>{Math.floor(status.currentTime / 60)}:{String(Math.floor(status.currentTime % 60)).padStart(2, '0')} / {Math.floor(status.duration / 60)}:{String(Math.floor(status.duration % 60)).padStart(2, '0')}</Text>
+    <View style={{ backgroundColor: colors.white, borderRadius: 12, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <SketchOutline radius={12}/><IconButton name={status.playing ? 'pause' : 'play'} label={!status.isLoaded ? 'Loading audio' : status.playing ? 'Pause recording' : 'Play recording'} disabled={!status.isLoaded || starting} onPress={() => void togglePlayback()} style={{ backgroundColor: colors.white }} size={18} />
+      <View accessibilityRole="progressbar" accessibilityLabel="Recording playback progress" accessibilityValue={{ min: 0, max: 100, now: status.duration > 0 ? Math.round(status.currentTime / status.duration * 100) : 0 }} style={{ flex: 1, height: 4, backgroundColor: colors.line, borderRadius: 3 }}><View style={{ width: `${Math.min(100, status.duration > 0 ? status.currentTime / status.duration * 100 : 0)}%`, height: 4, backgroundColor: colors.ink, borderRadius: 3 }} /></View>
+      <Text style={{ color: colors.ink, fontFamily: fonts.sans, fontSize: 13, flexShrink:1, fontVariant: ['tabular-nums'] }}>{Math.floor(status.currentTime / 60)}:{String(Math.floor(status.currentTime % 60)).padStart(2, '0')} / {Math.floor(status.duration / 60)}:{String(Math.floor(status.duration % 60)).padStart(2, '0')}</Text>
     </View>
     <Message text={error ?? (status.error ? 'Playback failed. Reload the source and try again.' : null)} error />
     {error || status.error ? <TextAction title="Reload audio" onPress={onRetry} /> : null}
   </View>;
 }
-export function SourcePreview({ kind, uri }: { kind: string; uri: string }) {
+export function SourcePreview({ kind, uri, thumbnail=false, fullSize=false, onOpenImage }: { kind: string; uri: string; thumbnail?:boolean; fullSize?:boolean; onOpenImage?:(uri:string)=>void }) {
   const remote = /^https:\/\//.test(uri);
   const [cached, setCached] = useState<CaptureAsset | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,16 +55,19 @@ export function SourcePreview({ kind, uri }: { kind: string; uri: string }) {
     if (!remote) return;
     const controller = new AbortController();
     let asset: CaptureAsset | null = null;
-    downloadSource(kind, uri, controller.signal).then((value) => {
+    const download=()=>downloadSource(kind,uri,controller.signal);
+    (thumbnail?loadThumbnailSource(download,controller.signal):download()).then((value) => {
       asset = value;
       if (controller.signal.aborted) removeLocalAsset(value); else setCached(value);
     }).catch(() => { if (!controller.signal.aborted) setError('The private source could not be downloaded. Check your connection or tap Reload private source.'); });
     return () => { controller.abort(); if (asset) removeLocalAsset(asset); };
-  }, [kind, uri, remote, retry]);
+  }, [kind, uri, remote, retry,thumbnail]);
   const source = remote ? cached?.uri : uri;
   if (error) return <><Message text={error} error /><TextAction title="Retry source preview" onPress={retryPreview} /></>;
   if (!source) return <ActivityIndicator accessibilityLabel="Downloading private source" color="#465a39" />;
-  return kind === 'image' ? <Image key={`${source}-${retry}`} source={{ uri: source }} onError={() => setError('The photo could not be displayed. Reload the source and try again.')} accessibilityLabel="Source photograph" resizeMode="contain" style={{ width: '100%', height: 240, borderRadius: 12 }} /> : <AudioPreview key={`${source}-${retry}`} uri={source} onRetry={retryPreview} />;
+  if(kind!=='image')return <AudioPreview key={`${source}-${retry}`} uri={source} onRetry={retryPreview}/>;
+  const image=<Image key={`${source}-${retry}`} source={{uri:source}} onError={()=>setError('The photo could not be displayed. Reload the source and try again.')} accessibilityLabel="Source photograph" resizeMethod="resize" resizeMode={thumbnail?'cover':'contain'} style={thumbnail?{width:'100%',height:'100%',borderRadius:12}:{width:'100%',height:fullSize?'100%':240,borderRadius:12}}/>;
+  return thumbnail?<Pressable accessibilityRole="button" accessibilityLabel="Open full photo" onPress={()=>onOpenImage?.(source)} style={{width:'100%',height:'100%'}}>{image}</Pressable>:image;
 }
 
 export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled = false, excludedIds = [], request }: {

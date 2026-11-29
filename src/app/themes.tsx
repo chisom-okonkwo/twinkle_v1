@@ -1,3 +1,4 @@
+import { colors } from '../components/design/tokens';
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -183,7 +184,7 @@ function Themes({ userId }: { userId: string }) {
       {loading || processing ? (
         <ActivityIndicator
           accessibilityLabel="Looking for themes"
-          color="#465a39"
+          color={colors.ink}
         />
       ) : null}
       {snapshot?.status === "disabled" ? (
@@ -533,7 +534,7 @@ function ThemeNotes({ id, period }: { id: string; period: ThemePeriod }) {
       {loading ? (
         <ActivityIndicator
           accessibilityLabel="Loading related thoughts"
-          color="#465a39"
+          color={colors.ink}
         />
       ) : null}
       <Message text={error} error />

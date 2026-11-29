@@ -1,6 +1,6 @@
+import { PencilLine } from '../components/design/sketch';
 import { colors, AutoGrowingInput, IconButton, Page, Sheet, SheetRow } from '../components/design/primitives';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ProfileAvatar } from '../components/app-chrome';
 import { fonts } from '../components/design/tokens';
 import { randomUUID } from 'expo-crypto';
 import { NoteAttachmentsPanel } from '../components/note-attachments-panel';
@@ -273,7 +273,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
     <KeyboardAvoidingView style={noteStyles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={editorStyle.topbar}>
         <IconButton name="back" label="Back to notes" style={{ backgroundColor: colors.white }} onPress={back} disabled={Boolean(busy) || captureBusy || sourceBusy} />
-        <View style={editorStyle.brand}><ProfileAvatar /><Text style={editorStyle.brandText}>Your note</Text></View>
+        <View style={{flex:1}}/>
         <Text style={editorStyle.date} accessibilityLiveRegion="polite">{saving ? 'Saving…' : paused ? 'Saved on device' : localOnly ? 'Add text or media' : noteDirty ? 'Saving…' : note ? 'Saved' : ''}</Text>
       </View>
       {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color="#465a39" /></View>
@@ -285,16 +285,17 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
           {paused && !conflict ? <TextAction title="Retry saving" onPress={() => { setPaused(false); try { stash(); } catch { setError('Your recovery copy could not be saved. Saving to your account…'); } void flush(); }} /> : null}
 
           {conflict ? <TextAction title="Reload saved note" onPress={() => setConfirmReload(true)} disabled={Boolean(busy)} /> : null}
-          <AutoGrowingInput accessibilityLabel="Note title" placeholder="An untitled thought" placeholderTextColor="#a6aa9d"
+          <AutoGrowingInput accessibilityLabel="Note title" placeholder="Title" placeholderTextColor={colors.faint}
             style={editorStyle.title} value={title} onChangeText={setTitle} maxLength={MAX_NOTE_TITLE_LENGTH}
             onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} editable={!busy && !sourceBusy} />
+          <PencilLine/>
           <View style={editorStyle.metadata}>
             <Text style={editorStyle.date}>{note?.capture_method === 'image' ? 'Photo' : note?.capture_method === 'audio' ? 'Audio' : 'Note'}</Text><View style={editorStyle.divider} />
             <Text style={[editorStyle.date, { flex: 1 }]}>{new Date(note?.created_at ?? draftCreatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}{imported && !imported.originalDate ? ' · Original date unknown' : ''}</Text>
             <IconButton name="more" label="Note options and context" size={19} disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); setSheet('options'); }} />
           </View>
           <AutoGrowingInput accessibilityLabel="Note content" multiline style={editorStyle.body}
-            placeholder="What’s on your mind?" placeholderTextColor="#a2a79e" autoFocus={!id && !initialCapture}
+            placeholder="What’s on your mind?" placeholderTextColor={colors.faint} autoFocus={!id && !initialCapture}
             value={content} onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} onChangeText={setContent} editable={!busy && !sourceBusy} maxLength={MAX_NOTE_LENGTH} />
           <View onLayout={event => {
             captureTop.current = event.nativeEvent.layout.y;
@@ -311,12 +312,13 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
               if (!note && !added.length && !content.trim()) setInitialCaptureId(item.asset.id);
               setContent(next); setAdded(items => [...items, item]); setDraft(null);
             }} /></View>
+          {attachments.length||added.length?<PencilLine/>:null}
           <NoteAttachmentsPanel saved={attachments} added={added} removed={removed} disabled={Boolean(busy) || saving || captureBusy || sourceBusy}
             onToggleRemove={captureId => setRemoved(ids => ids.includes(captureId) ? ids.filter(value => value !== captureId) : [...ids, captureId])}
             onRemoveDraft={captureId => void removeStaged(captureId)} />
           {captureIds.length >= MAX_NOTE_ATTACHMENTS ? <Text style={noteStyles.meta}>This note has 10 attachments. Remove one to add another.</Text> : null}
           {!content.trim() && !captureIds.length && removed.length ? <Text style={noteStyles.meta}>Add some words before saving without any attachments, or undo the removal.</Text> : null}
-          <Text style={noteStyles.meta}>{localOnly ? 'Add some words or an attachment to save this note to your account. Your unfinished draft stays on this device.' : saving ? 'Saving to your private notes…' : paused ? 'Your latest changes are kept on this device.' : noteDirty ? 'Your note saves automatically.' : note ? 'Saved in your private notes' : 'Your note will save as you write.'}</Text>
+          <Text style={[noteStyles.meta,!localOnly&&!paused&&{display:'none'}]}>{localOnly ? 'Add some words or an attachment to save this note to your account. Your unfinished draft stays on this device.' : saving ? 'Saving to your private notes…' : paused ? 'Your latest changes are kept on this device.' : noteDirty ? 'Your note saves automatically.' : note ? 'Saved in your private notes' : 'Your note will save as you write.'}</Text>
           {contextDirty || sourceDirty ? <TextAction title="Finish your added context in note details" onPress={() => { detailsReveal.current = true; setDetailsOpen(true); }} /> : null}
           <View style={[noteStyles.editorMeta, !detailsOpen && { display: 'none' }]} onLayout={event => { if (detailsOpen && detailsReveal.current && event.nativeEvent.layout.height > 0) { detailsReveal.current = false; scroll.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 24), animated: false }); } }}>
             <TextAction title="Hide note details" onPress={() => setDetailsOpen(false)} />
@@ -359,10 +361,10 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
   </Page>;
 }
 const editorStyle = StyleSheet.create({
-  topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 25, paddingTop: 24, paddingBottom: 28 },
+  topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
   brand: { flexDirection: 'row', gap: 10, alignItems: 'center' }, brandText: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted },
-  content: { paddingHorizontal: 25, paddingBottom: 36, gap: 16 }, title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 35, letterSpacing: -0.6, color: '#2d3332', padding: 0, outlineWidth: 0 },
+  content: { paddingHorizontal: 20, paddingBottom: 36, gap: 16 }, title: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 36, color: colors.ink, padding: 0, outlineWidth: 0 },
   metadata: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: -6, marginBottom: 12 }, divider: { width: 1, height: 11, backgroundColor: '#d2d4cb' },
-  date: { fontFamily: fonts.sans, fontSize: 11, lineHeight: 18, color: '#858c80' }, body: { fontFamily: fonts.sans, minHeight: 190, padding: 0, fontSize: 16, lineHeight: 27, color: '#414842', textAlignVertical: 'top', outlineWidth: 0 },
-  toolbarWrap: { paddingTop: 12, paddingHorizontal: 22 }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'center', width: '100%', maxWidth: 370, backgroundColor: colors.white, borderWidth: 1, borderColor: '#eeeeea', borderRadius: 19, padding: 8, boxShadow: '0 5px 30px #2c372b07' },
+  date: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.muted }, body: { fontFamily: fonts.sans, minHeight: 190, padding: 0, fontSize: 17, lineHeight: 25, color: colors.ink, textAlignVertical: 'top', outlineWidth: 0 },
+  toolbarWrap: { paddingTop: 12, paddingHorizontal: 22 }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'center', width: '100%', maxWidth: 370, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.boundary, borderRadius: 19, padding: 8, boxShadow: undefined },
 });

@@ -16,7 +16,7 @@ test('swipes distinguish taps, vertical scrolling, incomplete drags and directio
 test('fixed layout depends on viewport and text settings, not excerpt length; large text receives scrolling space',()=>{
  for(const [w,h] of [[320,568],[360,800],[430,932],[768,1024]]) {
   const a=burstLayout(w,h,1),b=burstLayout(w,h,2),c=burstLayout(w,h,3);
-  assert.deepEqual(a,burstLayout(w,h,1));assert.ok(a.cardHeight>=300);assert.ok(b.cardHeight>=a.cardHeight);assert.ok(c.cardHeight>=b.cardHeight);
+  assert.deepEqual(a,burstLayout(w,h,1));assert.ok(a.cardHeight>=180);assert.ok(b.cardHeight<=a.cardHeight);assert.ok(c.cardHeight<=b.cardHeight);
   assert.ok(c.characters<=a.characters);assert.ok(c.characters>=40);
  }
 });

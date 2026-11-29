@@ -1,5 +1,7 @@
 # FR-13 — Intelligent Note Search
 
+Current visual presentation is documented in [Sketch UI implementation](SKETCH-UI-IMPLEMENTATION.md). The original functional behavior below remains the reference except where that makeover explicitly consolidates presentation.
+
 Implemented against the Phase 2 Functional Requirements Specification and the V1 technical reference. FR-14–FR-30 are not implemented by this change.
 
 ## Experience

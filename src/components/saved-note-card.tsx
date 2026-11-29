@@ -6,6 +6,8 @@ import { loadSavedSource } from "../lib/captures";
 import { notePresentation } from "../lib/note-title";
 import { Icon } from "./design/icons";
 import { colors, design } from "./design/primitives";
+import { SketchOutline, PencilLine } from "./design/sketch";
+import { noteCardPreview } from "../lib/note-card-layout";
 import { fonts } from "./design/tokens";
 export const SavedNoteCard = memo(
   function SavedNoteCard(
@@ -42,9 +44,10 @@ export const SavedNoteCard = memo(
     const presentation = notePresentation(note);
     const { prose, checks } = cardText(note.content);
     const title = presentation.title;
+    const budget=noteCardPreview({title:!!title,photo:!!note.photo_capture_id&&!wide,audio:note.has_audio,checks:searching?0:checks.length,wide});
     const accessibleName = title || (searching ? note.preview : note.content).trim().slice(0, 100) || (note.has_photo ? 'Note with a photo' : note.has_audio ? 'Note with a recording' : 'Note');
     return (
-      <View style={[s.card, selected && { borderColor: colors.green }]}>
+      <View style={[s.card,wide&&s.listCard,selected&&{backgroundColor:colors.soft}]}>{wide?<View style={{position:"absolute",bottom:0,left:0,right:0}}><PencilLine/></View>:<SketchOutline radius={25}/>}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${selecting ? 'Select note' : 'Open note'}: ${accessibleName.slice(0, 100)}`}
@@ -57,7 +60,7 @@ export const SavedNoteCard = memo(
           onPress={() => { if (!held.current) { if (selecting) onSelect(note); else onOpen(note.id); } }}
           style={({ pressed }) => pressed && design.pressed}
         >
-          {note.photo_capture_id && !failed
+          {note.photo_capture_id && !failed && !wide
             ? (
               <View style={s.photo}>
                 {image
@@ -75,24 +78,24 @@ export const SavedNoteCard = memo(
               </View>
             )
             : null}
-          <View style={s.content}>
-            {title ? <Text style={s.title} numberOfLines={wide ? 2 : 3}>{title}</Text> : null}
+          <View style={[s.content,wide&&{paddingHorizontal:8,paddingVertical:12,gap:4}]}>
+            {title ? <Text style={[s.title,wide&&{fontSize:20,lineHeight:26}]} numberOfLines={budget.titleLines || 1}>{title}</Text> : null}
             {searching
               ? (
-                <Text style={s.body} numberOfLines={4}>
+                <Text style={s.body} numberOfLines={budget.bodyLines}>
                   {note.matched_context ? "Context: " : ""}
                   {note.preview}
                 </Text>
               )
               : prose
               ? (
-                <Text style={s.body} numberOfLines={note.has_photo ? 3 : 4}>
+                <Text style={s.body} numberOfLines={budget.bodyLines}>
                   {prose}
                 </Text>
               )
               : null}
             {!searching
-              ? checks.map((item, index) => (
+              ? checks.slice(0,budget.checkLines).map((item, index) => (
                 <View key={index} style={s.check}>
                   <View style={[s.circle, item.done && s.checked]}>
                     {item.done
@@ -119,19 +122,7 @@ export const SavedNoteCard = memo(
                 </View>
               )
               : null}
-            {note.has_photo || note.imported
-              ? (
-                <View style={s.badge}>
-                  <Text style={s.badgeText}>
-                    {[
-                      note.has_photo ? "Photo" : "",
-                      note.imported ? "Imported" : "",
-                    ].filter(Boolean).join(" · ")}
-                  </Text>
-                </View>
-              )
-              : null}
-            <Text style={s.date}>
+            <Text style={[s.date,wide&&{display:"none"}]}>
               {new Date(note.updated_at).toLocaleDateString(undefined, {
                 month: "short",
                 day: "numeric",
@@ -149,35 +140,39 @@ export const SavedNoteCard = memo(
 );
 const s = StyleSheet.create({
   card: {
-    borderWidth: 1, borderColor: "transparent",
-    borderRadius: 10,
+    borderWidth: 0,
+    borderRadius: 25,
     backgroundColor: colors.white,
     overflow: "hidden",
     marginBottom: 12,
   },
+  listCard:{backgroundColor:"transparent",borderRadius:0},
   photo: {
-    height: 140,
+    margin: 12,
+    marginBottom:0,
+    borderRadius:14,
+    overflow:"hidden",
+    height: 76,
     backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
   },
-  content: { padding: 15, paddingTop: 29, gap: 9 },
+  content: { padding: 16, gap: 8 },
   title: {
     color: colors.ink,
     fontFamily: fonts.semibold,
-    fontSize: 15,
-    lineHeight: 21,
-    letterSpacing: -0.35,
+    fontSize: 22,
+    lineHeight: 29,
   },
   body: {
     fontFamily: fonts.sans,
     color: colors.muted,
-    fontSize: 12,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 23,
   },
   date: {
     fontFamily: fonts.sans,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.muted,
     marginTop: 3,
   },
@@ -190,9 +185,9 @@ const s = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: colors.soft,
   },
-  badgeText: { fontFamily: fonts.sans, fontSize: 10, color: colors.green },
+  badgeText: { fontFamily: fonts.sans, fontSize: 14, color: colors.green },
   audio: {
-    padding: 9,
+    padding: 0,
     gap: 6,
     flexDirection: "row",
     alignItems: "center",
@@ -213,8 +208,8 @@ const s = StyleSheet.create({
   checkText: {
     fontFamily: fonts.sans,
     flex: 1,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.muted,
   },
 });

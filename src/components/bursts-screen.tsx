@@ -11,8 +11,10 @@ import {
   View,
 } from "react-native";
 import { AppHeader, Bloom } from "./app-chrome";
-import { colors, design, Page } from "./design/primitives";
-import { fonts } from "./design/tokens";
+import { colors, design, IconButton, Page } from "./design/primitives";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SketchBox, SketchOutline, PencilLine } from "./design/sketch";
+import { fonts, TAB_HEIGHT } from "./design/tokens";
 import { TextAction } from "./note-ui";
 import { Action, Message } from "./ui";
 import { BurstSwipe } from "./burst-swipe";
@@ -55,11 +57,15 @@ export function BurstsScreen({ userId }: { userId: string }) {
     generation = useRef(0),
     controller = useRef<AbortController | null>(null),
     pending = useRef<BurstRequest | null>(null);
+  const insets=useSafeAreaInsets();
+  const [bodyHeight,setBodyHeight]=useState(0);
+  const reserved=TAB_HEIGHT+insets.bottom+16;
   const dimensions = useWindowDimensions(),
     layout = burstLayout(
       dimensions.width,
       dimensions.height,
       dimensions.fontScale,
+      (bodyHeight || dimensions.height-120)-reserved,
     );
   const setView = (value: string) => router.setParams({ view: value });
   const load = useCallback(async (quiet = false) => {
@@ -257,6 +263,8 @@ export function BurstsScreen({ userId }: { userId: string }) {
       if (active.current) setBusy(false);
     }
   }
+  const Paper=dimensions.fontScale>1.5?ScrollView:View;
+  const Body=view==="deck"?View:ScrollView;
   const card = snapshot?.card;
   const quote = card &&
     (card.quote.length > layout.characters && card.short_quote
@@ -271,50 +279,11 @@ export function BurstsScreen({ userId }: { userId: string }) {
     : "Original date unknown";
   return (
     <Page>
-      <AppHeader />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.page}
-      >
-        <View style={s.toolbar}>
-          {view === "deck"
-            ? <Text style={s.heading} accessibilityRole="header">Bursts</Text>
-            : <TextAction title="‹ Bursts" onPress={() => setView("deck")} />}
-          {view === "deck"
-            ? (
-              <TextAction
-                title={"Reading tray" +
-                  (snapshot?.tray_count ? " · " + snapshot.tray_count : "")}
-                onPress={() => setView("tray")}
-                disabled={busy}
-              />
-            )
-            : null}
-          {view === "deck" && snapshot?.status !== "locked"
-            ? (
-              <TextAction
-                title="Finish"
-                onPress={() => act("finish")}
-                disabled={busy || loading}
-              />
-            )
-            : null}
-        </View>
-        {view === "deck"
-          ? (
-            <Text style={[design.muted, { marginBottom: 14 }]}>
-              A little wander through your thoughts.
-            </Text>
-          )
-          : (
-            <Text style={s.heading} accessibilityRole="header">
-              {view === "tray"
-                ? "Reading tray"
-                : view === "hidden"
-                ? "Hidden from Bursts"
-                : "Flashbacks"}
-            </Text>
-          )}
+      {view==='deck'?<AppHeader tray={()=>{if(!busy)setView('tray');}}/>:<View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:20,paddingVertical:4}}><IconButton name="back" label="Back to Bursts" onPress={()=>setView('deck')}/><Text style={[s.heading,{marginBottom:0,textAlign:'left'}]} accessibilityRole="header">{view==='tray'?'Reading Tray':view==='hidden'?'Hidden from Bursts':'Flashbacks'}</Text></View>}
+      <Body style={view==='deck'?{flex:1}:undefined} onLayout={event=>{if(view==='deck')setBodyHeight(event.nativeEvent.layout.height);}}
+        {...(view==='deck'?{}:{showsVerticalScrollIndicator:false,contentContainerStyle:[s.page,{paddingBottom:reserved}]})}>
+        <View style={view==='deck'?[s.page,{flex:1,paddingBottom:reserved}]:undefined}>
+        {view==='deck'?<Text style={s.heading} accessibilityRole="header">Meet a thought, again.</Text>:null}
         {view === "flashbacks"
           ? <FlashbackCard userId={userId} showPreferences={false} />
           : loading
@@ -329,16 +298,12 @@ export function BurstsScreen({ userId }: { userId: string }) {
           : view !== "deck"
           ? (
             <>
-              <Text style={design.muted}>
-                {view === "tray"
-                  ? "A little attention, when you have room. Tap to read; swipe a tile away when you’re done for now."
-                  : "These notes stay in Notes. Restore one to allow its thoughts in future Bursts."}
-              </Text>
+              {view==='hidden'?<Text style={design.muted}>Restore a note to allow its thoughts in Bursts again.</Text>:null}
               {items.map((item) =>
                 view === "hidden"
                   ? (
-                    <View key={item.id} style={s.tile}>
-                      <Text style={s.secondary}>{item.title}</Text>
+                    <View key={item.id} style={s.tile}><PencilLine/>
+                      <Text style={s.tileTitle} numberOfLines={2}>{item.title}</Text>
                       <TextAction
                         title="Restore to Bursts"
                         disabled={busy}
@@ -354,14 +319,14 @@ export function BurstsScreen({ userId }: { userId: string }) {
                         ? "Source changed. Open the current original."
                         : item.quote)}
                       tile
-                      width={Math.min(dimensions.width - 48, 552)}
+                      width={Math.min(dimensions.width - 40, 560)}
                       disabled={busy || hasPending}
                       onOpen={() => open(item.note_id)}
                       onSwipe={() => act("clear", item.id)}
                     >
-                      <View style={s.tile}>
-                        <Text style={s.secondary}>{item.title}</Text>
-                        <Text style={s.tileBody}>
+                      <View style={s.tile}><PencilLine/>
+                        <Text style={s.tileTitle} numberOfLines={2}>{item.title}</Text>
+                        <Text style={s.tileBody} numberOfLines={3}>
                           {item.source_changed
                             ? "This thought changed in its original note. Tap to read the current version."
                             : item.quote}
@@ -392,14 +357,13 @@ export function BurstsScreen({ userId }: { userId: string }) {
           )
           : snapshot?.status === "locked"
           ? (
-            <View style={[s.paper, { minHeight: layout.cardHeight }]}>
+            <StatePaper height={layout.cardHeight}>
               <Bloom size={38} />
               <Text style={s.lockTitle}>
-                A little perspective takes a few thoughts.
+                A few thoughts, then a little perspective.
               </Text>
               <Text style={design.muted}>
-                Bursts brings back individual thoughts you’ve saved. It opens
-                once you have 50 notes with readable text.
+                Meet your saved thoughts again. Bursts opens at 50 readable notes.
               </Text>
               <Text
                 accessibilityLabel={snapshot.eligible_count +
@@ -408,28 +372,31 @@ export function BurstsScreen({ userId }: { userId: string }) {
               >
                 {snapshot.eligible_count} / 50 notes
               </Text>
-            </View>
+            </StatePaper>
           )
           : card
           ? (
             <>
-              <Text style={s.progress}>{snapshot?.position} of 10</Text>
-              <View style={{ height: layout.cardHeight }}>
+              <View style={{ height: layout.cardHeight,marginHorizontal:4 }}>
+              <SketchBox style={[StyleSheet.absoluteFill,{transform:[{rotate:'-3deg'}]}]} radius={28}/>
+              <SketchBox style={[StyleSheet.absoluteFill,{transform:[{rotate:'2deg'}]}]} radius={28}/>
               {busy ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator accessibilityLabel="Opening the next thought" color={colors.green} /></View> : null}
               <BurstSwipe
                 identity={card.id + ":" + gestureVersion + ":" + (error ?? "")}
                 label={date + ". " + quote + ". " + card.title}
-                width={Math.min(dimensions.width - 48, 552)}
+                width={Math.min(dimensions.width - 40, 560)}
                 disabled={busy || hasPending}
                 onOpen={() => open(card.note_id)}
                 onSwipe={(direction) => act(direction, card.id)}
               >
-                <View style={[s.paper, { height: layout.cardHeight }]}>
+                <View style={{height:layout.cardHeight,backgroundColor:colors.paper,borderRadius:28,overflow:'hidden'}}>
+                <Paper style={{flex:1}} {...(dimensions.fontScale>1.5?{nestedScrollEnabled:true,contentOffset:scrollPosition?.id===card.id?{x:0,y:scrollPosition.y}:undefined,onScrollEndDrag:(event:import('react-native').NativeSyntheticEvent<import('react-native').NativeScrollEvent>)=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y}),contentContainerStyle:{padding:16,gap:8}}:{style:[s.paper,{flex:1}]})}>
                   <Text style={s.context} numberOfLines={2}>
                     {date}
                     {card.source ? " · " + card.source : ""}
                   </Text>
-                  <ScrollView
+                  <PencilLine/>
+                  {dimensions.fontScale>1.5?<Text style={s.quote}>{quote}</Text>:<ScrollView
                     key={card.excerpt_id}
                     contentOffset={scrollPosition?.id === card.id ? {x:0,y:scrollPosition.y} : undefined}
                     onScrollEndDrag={event=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y})}
@@ -440,7 +407,8 @@ export function BurstsScreen({ userId }: { userId: string }) {
                     style={s.passage}
                   >
                     <Text style={s.quote}>{quote}</Text>
-                  </ScrollView>
+                  </ScrollView>}
+                  <PencilLine/>
                   <View style={s.cardFooter}>
                     <Text style={s.secondary} numberOfLines={2}>
                       {card.title}
@@ -455,7 +423,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
                       )
                       : null}
                   </View>
-                </View>
+                </Paper><SketchOutline radius={28}/></View>
               </BurstSwipe>
               </View>
               <View style={s.forget}>
@@ -468,7 +436,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
             </>
           )
           : (
-            <View style={[s.paper, { minHeight: layout.cardHeight }]}>
+            <StatePaper height={layout.cardHeight}>
               <Bloom size={36} />
               <Text style={s.lockTitle}>
                 {snapshot?.status === "paused"
@@ -500,11 +468,8 @@ export function BurstsScreen({ userId }: { userId: string }) {
                   />
                 )
                 : null}
-              <TextAction
-                title="Go to Notes"
-                onPress={() => router.navigate("/notes")}
-              />
-            </View>
+              <TextAction title="Finish" disabled={busy} onPress={()=>act("finish")}/>
+            </StatePaper>
           )}
         <Message text={error} error />
         {error
@@ -520,7 +485,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
         <Message text={notice} />
         {undo
           ? (
-            <View style={s.undo} accessibilityLiveRegion="polite">
+            <View style={[s.undo,view==="deck"&&{position:"absolute",bottom:reserved+52,left:20,right:20}]} accessibilityLiveRegion="polite">
               <Text style={s.undoMessage}>{undo.message}</Text>
               <TextAction
                 title="Undo"
@@ -530,12 +495,16 @@ export function BurstsScreen({ userId }: { userId: string }) {
             </View>
           )
           : null}
-      </ScrollView>
+        </View>
+      </Body>
     </Page>
   );
 }
+function StatePaper({height,children}:{height:number;children:import('react').ReactNode}) {
+ return <SketchBox style={{height}} radius={28}><ScrollView nestedScrollEnabled contentContainerStyle={{padding:16,gap:8}}>{children}</ScrollView></SketchBox>;
+}
 const s = StyleSheet.create({
-  page: { paddingHorizontal: 24, paddingBottom: 120, gap: 14 },
+  page: { paddingHorizontal: 20, gap: 12 },
   toolbar: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -545,30 +514,30 @@ const s = StyleSheet.create({
   },
   heading: {
     fontFamily: fonts.serif,
-    fontSize: 31,
-    lineHeight: 43,
+    fontSize: 22,
+    lineHeight: 29,
+    textAlign:"center",
+    marginBottom:12,
     color: colors.ink,
   },
   paper: {
     backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: "#e6dfcd",
-    borderRadius: 14,
-    padding: 24,
-    gap: 18,
+    borderRadius: 28,
+    padding: 16,
+    gap: 8,
     overflow: "hidden",
   },
   passage: { flex: 1 },
   quote: {
     fontFamily: fonts.serif,
-    fontSize: 22,
-    lineHeight: 32,
-    color: "#4c523f",
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.ink,
   },
   context: {
     fontFamily: fonts.sans,
-    fontSize: 11,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.muted,
   },
   cardFooter: { gap: 5 },
@@ -587,29 +556,22 @@ const s = StyleSheet.create({
   forget: { alignItems: "center" },
   lockTitle: {
     fontFamily: fonts.serif,
-    fontSize: 25,
-    lineHeight: 35,
+    fontSize: 22,
+    lineHeight: 29,
     color: colors.ink,
   },
-  tile: {
-    padding: 22,
-    borderRadius: 12,
-    gap: 12,
-    backgroundColor: colors.paper,
-    marginVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
+  tileTitle:{fontFamily:fonts.sans,fontSize:20,lineHeight:26,color:colors.ink},
+  tile: {paddingVertical:16,gap:8,backgroundColor:'transparent'},
   tileBody: {
     fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 25,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.ink,
   },
   empty: {
     fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 25,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.muted,
     paddingVertical: 28,
   },

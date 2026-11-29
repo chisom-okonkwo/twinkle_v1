@@ -1,26 +1,13 @@
+// Single paper theme. Legacy semantic keys remain aliases while live routes migrate.
 export const colors = {
-  ink: "#333830",
-  muted: "#808475",
-  faint: "#a0a494",
-  canvas: "#faf9f6",
-  white: "#ffffff",
-  line: "#e8e6dd",
-  accent: "#e9edde",
-  green: "#58634a",
-  soft: "#f2f1ec",
-  library: "#f5f5f4",
-  editor: "#f7f7f5",
-  lilac: "#eeebf3",
-  lilacInk: "#4d4358",
-  paper: "#f7f2e6",
+  paper: '#F7F3E8', canvas: '#F7F3E8', library: '#F7F3E8', editor: '#F7F3E8',
+  white: '#FBF8F0', ink: '#292722', muted: '#5C574F', faint: '#716B61',
+  line: '#CCC4B5', boundary: '#716B61', disabled: '#9B9386',
+  soft: '#EEE7D9', accent: '#EEE7D9', green: '#292722', lilac: '#FBF8F0', lilacInk: '#292722',
 };
-export const fonts = {
-  sans: "DMSans",
-  medium: "DMSansMedium",
-  semibold: "DMSansSemiBold",
-  bold: "DMSansBold",
-  serif: "Lora",
-  serifMedium: "LoraMedium",
-  serifSemibold: "LoraSemiBold",
-  italic: "LoraItalic",
-};
+export const fonts = { sans: 'Virgil', medium: 'Virgil', semibold: 'Virgil', bold: 'Virgil', serif: 'Virgil', serifMedium: 'Virgil', serifSemibold: 'Virgil', italic: 'Virgil' };
+export const spacing = { screen: 20, card: 16, small: 8, section: 24 };
+export const type = { heading: {fontSize:28,lineHeight:36}, card: {fontSize:22,lineHeight:29}, thought: {fontSize:18,lineHeight:26}, body: {fontSize:17,lineHeight:25}, preview: {fontSize:16,lineHeight:23}, label: {fontSize:16,lineHeight:22}, meta: {fontSize:14,lineHeight:20} };
+export const motion = { press: 110, menu: 190, tab: 160 };
+// Tab chrome alone; floating capture controls belong to Notes, never all screens.
+export const TAB_HEIGHT = 58;

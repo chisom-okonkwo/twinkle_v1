@@ -1,5 +1,7 @@
 # Home, Notes, auto-save and Bursts corrections
 
+Current visual presentation is documented in [Sketch UI implementation](SKETCH-UI-IMPLEMENTATION.md). The original functional behavior below remains the reference except where that makeover explicitly consolidates presentation.
+
 Implemented November 27, 2026, following the approved focused correction plan. The V1 technical reference and Phase 2 product philosophy remain applicable. This changes existing experiences, with no additional roadmap requirement or broad visual redesign. No `PROGRESS.md` exists.
 
 ## What changed

@@ -15,7 +15,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { burstSwipe, isHorizontalDrag } from "../lib/burst-gesture";
+import { burstSwipe, isHorizontalDrag, positiveBurstWidth } from "../lib/burst-gesture";
 import { colors, fonts } from "./design/tokens";
 export function BurstSwipe({
   children,
@@ -35,12 +35,13 @@ export function BurstSwipe({
   tile?: boolean;
   label: string;
 } & PropsWithChildren) {
+  const safeWidth=positiveBurstWidth(width);
   const [pan] = useState(() => new Animated.Value(0));
   const busy = useRef(false), moved = useRef(false), mounted = useRef(true);
-  const current = useRef({ onOpen, onSwipe, disabled, width, tile, identity });
+  const current = useRef({ onOpen, onSwipe, disabled, width:safeWidth, tile, identity });
   useLayoutEffect(() => {
-    current.current = { onOpen, onSwipe, disabled, width, tile, identity };
-  }, [onOpen, onSwipe, disabled, width, tile, identity]);
+    current.current = { onOpen, onSwipe, disabled, width:safeWidth, tile, identity };
+  }, [onOpen, onSwipe, disabled, safeWidth, tile, identity]);
   const [reduced, setReduced] = useState(true);
   const reduceRef = useRef(reduced);
   useLayoutEffect(() => {
@@ -92,7 +93,7 @@ export function BurstSwipe({
       done();
     } else {Animated.timing(pan, {
         toValue: (value === "pass" ? -1 : 1) * (current.current.width + 80),
-        duration: 170,
+        duration: 210,
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished) done();
@@ -126,7 +127,7 @@ export function BurstSwipe({
     <View {...responder.panHandlers}>
       {!tile
         ? (
-          <View pointerEvents="none" accessible={false} style={s.feedback}>
+          <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={s.feedback}>
             <Animated.Text
               style={[s.label, {
                 opacity: pan.interpolate({
@@ -156,7 +157,7 @@ export function BurstSwipe({
         style={{
           transform: [{ translateX: pan }, {
             rotate: pan.interpolate({
-              inputRange: [-width, 0, width],
+              inputRange: [-safeWidth, 0, safeWidth],
               outputRange: reduced
                 ? ["0deg", "0deg", "0deg"]
                 : ["-6deg", "0deg", "6deg"],

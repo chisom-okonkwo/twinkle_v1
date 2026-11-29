@@ -2,9 +2,11 @@ import { Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { AppBottomNav } from '../../components/app-chrome';
-import { colors } from '../../components/design/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, TAB_HEIGHT } from '../../components/design/tokens';
 
 export default function MainTabs() {
+  const insets=useSafeAreaInsets();
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
     let active = true;
@@ -15,8 +17,8 @@ export default function MainTabs() {
   return <Tabs screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', sceneStyle: { backgroundColor: colors.canvas } }}
     tabBar={({ state }) => {
       const name = state.routes[state.index].name;
-      return <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 240, maxWidth: 600, width: '100%', alignSelf: 'center', marginHorizontal: 'auto' }}>
-        <AppBottomNav active={name === 'notes' ? 'Notes' : name === 'vibe' ? 'Bursts' : 'Home'} hideDock={name === 'vibe'} />
+      return <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: TAB_HEIGHT + insets.bottom, justifyContent: 'flex-end', maxWidth: 600, width: '100%', alignSelf: 'center', marginHorizontal: 'auto' }}>
+        <AppBottomNav active={name === 'notes' ? 'Notes' : name === 'vibe' ? 'Bursts' : 'Home'} />
       </View>;
     }}>
     <Tabs.Screen name="index" options={{ title: 'Home' }} />

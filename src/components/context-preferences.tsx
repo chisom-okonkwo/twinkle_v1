@@ -5,10 +5,10 @@ import { getContextPreference, resumePendingContexts, setContextPreference } fro
 import { TextAction, noteStyles } from './note-ui';
 import { Action, Message, errorMessage } from './ui';
 
-export function ContextPreferences({ userId }: { userId: string }) {
+export function ContextPreferences({ userId, expandedInitially=false }: { userId: string; expandedInitially?:boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(expandedInitially);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = useRef(false);

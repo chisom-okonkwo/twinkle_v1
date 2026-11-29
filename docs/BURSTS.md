@@ -1,5 +1,7 @@
 # Bursts
 
+Current visual presentation is documented in [Sketch UI implementation](SKETCH-UI-IMPLEMENTATION.md). The original functional behavior below remains the reference except where that makeover explicitly consolidates presentation.
+
 Implemented November 24, 2026, using the finalized Bursts decisions. Those decisions replace the earlier FR-17 Surprise me/topic interaction. The Phase 2 specification and V1 technical reference remain the architectural references. No `PROGRESS.md` or Scenario Spec was present.
 
 ## Experience

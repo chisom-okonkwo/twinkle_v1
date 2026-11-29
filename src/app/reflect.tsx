@@ -1,3 +1,4 @@
+import { colors } from '../components/design/tokens';
 import {
   router,
   useFocusEffect,
@@ -248,7 +249,7 @@ function Reflection(
         ? (
           <ActivityIndicator
             accessibilityLabel="Preparing reflection"
-            color="#465a39"
+            color={colors.ink}
           />
         )
         : null}

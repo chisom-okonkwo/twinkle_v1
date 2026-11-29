@@ -4,30 +4,39 @@ import {
   AppState,
   Image,
   Pressable,
-  RefreshControl,
-  ScrollView,
+  useWindowDimensions,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useAuth } from "../providers/auth-provider";
 import { useCaptureConnections } from "../providers/capture-connections-provider";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { readCollection } from "../lib/collection";
+import { withDeadline } from "../lib/capture-network";
+import { getNote } from "../lib/notes";
+import { getSupabase } from "../lib/supabase";
+import { isSensitiveRecall } from '../../supabase/functions/_shared/recall-contract';
+import { homeSnippet } from "../lib/home-snippet";
+import { HomeThoughtCard } from "./home-thought-card";
+import { SketchOutline } from "./design/sketch";
 import {
   type HomeDiscovery,
   readHomeDiscovery,
   respondHomeDiscovery,
 } from "../lib/home-discovery";
-import { accountName, AppHeader, Bloom } from "./app-chrome";
-import { Icon } from "./design/icons";
-import { colors, design, Page } from "./design/primitives";
-import { fonts } from "./design/tokens";
-import { Message } from "./ui";
-import { TextAction } from "./note-ui";
-import { RelatedNotesPanel } from "./related-notes-panel";
+import { accountName, AppHeader } from "./app-chrome";
+import { Icon, captureArtwork } from "./design/icons";
+import { colors, design, IconButton, Page } from "./design/primitives";
+import { fonts, TAB_HEIGHT } from "./design/tokens";
 
 export function HomeOverview({ userId }: { userId: string }) {
   const { session } = useAuth();
-  const { saved } = useCaptureConnections();
+  const { collectionVersion } = useCaptureConnections();
+  const [total,setTotal]=useState<number|null>(null);
+  const [snippet,setSnippet]=useState<{id:string;content:string;updatedAt:string}|null>(null);
+  const retained=useRef<string|undefined>(undefined);
+  const lastVersion=useRef(-1);
   const [discovery, setDiscovery] = useState<HomeDiscovery | null>(null);
   const [loading, setLoading] = useState(true),
     [themeError, setThemeError] = useState<string | null>(null);
@@ -48,6 +57,7 @@ export function HomeOverview({ userId }: { userId: string }) {
           result.discovery,
         );
         setThemeError(null);
+        return result.discovery;
       },
     ).catch(() => {
       if (!current()) return;
@@ -56,12 +66,23 @@ export function HomeOverview({ userId }: { userId: string }) {
         "Saved connections could not be loaded. Your notes still work.",
       );
     });
-    await discoveries;
+    const collection = readCollection('all','',0,abort.signal).then(async page=>{
+      if(!current())return;
+      setTotal(page.total);
+      const qualified=await discoveries;
+      if(!current())return;
+      if(qualified){setSnippet(null);return;}
+      const next=await withDeadline(signal=>homeSnippet(getSupabase(),userId,page.items,signal,retained.current),10000,abort.signal);
+      if(current()){setSnippet(next);retained.current=next?.id;}
+    }).catch(()=>{if(current()){setSnippet(null);setThemeError('Thoughts could not be loaded.');}});
+    await Promise.all([discoveries,collection]);
     if (current()) setLoading(false);
-  }, []);
+  }, [userId]);
   useFocusEffect(useCallback(() => {
     active.current = true;
-    void load();
+    const changed=lastVersion.current!==collectionVersion;
+    lastVersion.current=collectionVersion;
+    void load(!changed);
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "active") void load();
       else {
@@ -75,7 +96,7 @@ export function HomeOverview({ userId }: { userId: string }) {
       controller.current?.abort();
       listener.remove();
     };
-  }, [load]));
+  }, [load,collectionVersion]));
   useEffect(() => {
     if (!discovery || !active.current || AppState.currentState !== "active") {
       return;
@@ -88,233 +109,32 @@ export function HomeOverview({ userId }: { userId: string }) {
     return () => abort.abort();
   }, [discovery]);
   const name = accountName(session?.user.user_metadata);
-  return (
-    <Page>
-      <AppHeader />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void load(false)}
-            tintColor={colors.green}
-          />
-        }
-      >
-        <View style={s.heading}>
-          <Text style={s.greeting} accessibilityRole="header">
-            Hello{name ? `, ${name}` : ", there"}
-            <Text style={{ color: "#929c7a" }}>.</Text>
-          </Text>
-        </View>
-        <View style={s.insight}>
-          <Image
-            source={require("../../assets/still/room-to-grow.png")}
-            style={s.art}
-            accessible={false}
-          />
-          <View style={[design.row, { gap: 8 }]}>
-            <Bloom size={20} color="#81778d" />
-            <Text style={s.insightLabel}>
-              {discovery
-                ? "A THREAD WORTH FOLLOWING"
-                : "A LITTLE SPACE FOR YOUR THOUGHTS"}
-            </Text>
-          </View>
-          <Text
-            style={[s.insightTitle, s.compactTitle]}
-            numberOfLines={discovery ? 4 : 3}
-          >
-            {discovery
-              ? discovery.card_text
-              : "A little room for what’s on your mind."}
-          </Text>
-          {!discovery
-            ? (
-              <Text style={s.insightBody}>
-                Save a thought or revisit an old one.
-              </Text>
-            )
-            : null}
-          {discovery
-            ? (
-              <View style={[design.row, { gap: 8, marginTop: 18 }]}>
-                <Icon name="notes" size={18} color="#8e8597" />
-                <Text style={s.sourceCount}>
-                  Connected across {discovery.sources.length} of your notes
-                </Text>
-              </View>
-            )
-            : null}
-          <Pressable
-            accessibilityRole="button"
-            style={(
-              { pressed },
-            ) => [s.insightAction, pressed && design.pressed]}
-            onPress={() => discovery
-              ? router.push({ pathname: '/home-discovery', params: { id: discovery.id } })
-              : router.navigate('/vibe')}
-          >
-            <Text style={s.insightActionText}>
-              {discovery ? "Explore the connection" : "Explore your thoughts"}
-            </Text>
-            <Icon name="arrow" size={18} color="#675975" />
-          </Pressable>
-        </View>
-        {themeError
-          ? (
-            <>
-              <Message text={themeError} />
-              <TextAction
-                title="Retry saved connections"
-                onPress={() => void load()}
-                disabled={loading}
-              />
-            </>
-          )
-          : null}
-        {saved?.userId === userId
-          ? (
-            <RelatedNotesPanel
-              key={`${saved.id}:${saved.updatedAt}`}
-              userId={userId}
-              noteId={saved.id}
-              capture
-            />
-          )
-          : null}
-        <Text style={s.footer}>
-          You don’t have to hold it all in your head.
-        </Text>
-      </ScrollView>
-    </Page>
-  );
+  const {height,fontScale}=useWindowDimensions();
+  const insets=useSafeAreaInsets();
+  async function openSnippet() {
+    if(!snippet)return;
+    try {
+      const current=await getNote(userId,snippet.id);
+      const {data,error}=await withDeadline(async signal=>await getSupabase().rpc('rediscovery_eligible',{owner_id:userId,target_id:current.id}).abortSignal(signal),10000);
+      if(error || !data || isSensitiveRecall(current.title+" "+current.content) || current.updated_at!==snippet.updatedAt){setSnippet(null);void load();return;}
+      router.push({pathname:'/note',params:{id:current.id}});
+    } catch {setSnippet(null);setThemeError('This thought could not be opened. Try again.');}
+  }
+  const empty=total===0;
+  const ready=!loading && total!==null;
+  return <Page>
+    <AppHeader/>
+    <View style={[s.content,{gap:height<700||fontScale>1.4?8:16,paddingBottom:TAB_HEIGHT+insets.bottom+12}]}>
+      <Text accessibilityRole="header" style={s.greeting} numberOfLines={1}>Hello{name?`, ${name}`:', there'}</Text>
+      <HomeThoughtCard loading={!ready} empty={empty} thought={discovery?.card_text ?? snippet?.content} lines={Math.max(2,Math.min(6,Math.floor((height-440)/(26*Math.max(1,fontScale)))))}
+        label={empty?'Bring in existing notes':discovery?'Explore Connection':snippet?'Open thought':'Notes'}
+        onPress={!ready?undefined:empty?()=>router.push('/import'):discovery?()=>router.push({pathname:'/home-discovery',params:{id:discovery.id}}):snippet?()=>void openSnippet():()=>router.navigate('/notes')}/>
+      {themeError?<Pressable accessibilityRole="button" accessibilityLabel="Retry loading thoughts" onPress={()=>void load(false)}><Text style={s.error}>{themeError} Retry</Text></Pressable>:null}
+      <View style={[s.capture,{height:Math.max(64,Math.min(140,height*.17))}]}>
+        {([{label:'Scan',source:captureArtwork.scan,capture:'camera'},{label:'Speak',source:captureArtwork.speak,capture:'audio'},{label:'Write',source:captureArtwork.write}] as const).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={()=>router.push({pathname:'/note',params:'capture' in item?{capture:item.capture}:{}})} style={({pressed})=>[s.captureButton,pressed&&design.pressed]}><Image source={item.source} resizeMode="contain" style={{width:'100%',height:'100%'}} accessible={false}/></Pressable>)}
+      </View>
+      <View style={s.find}><SketchOutline radius={11}/><Pressable accessibilityRole="button" accessibilityLabel="Find a thought in your notes" onPress={()=>router.push('/search')} style={s.findField}><Icon name="search" size={19} color={colors.muted}/><Text style={s.findText}>Find a thought…</Text></Pressable><IconButton name="twin" label="Twin unavailable" onPress={()=>{}} disabled/></View>
+    </View>
+  </Page>;
 }
-const s = StyleSheet.create({
-  content: { paddingHorizontal: 22, paddingTop: 30, paddingBottom: 215 },
-  heading: { gap: 10, marginBottom: 25 },
-  greeting: {
-    fontFamily: fonts.serif,
-    fontSize: 38,
-    lineHeight: 49,
-    letterSpacing: -1.6,
-    color: colors.ink,
-  },
-  subtitle: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 23,
-    color: colors.muted,
-  },
-  insight: {
-    backgroundColor: colors.lilac,
-    borderWidth: 1,
-    borderColor: "#e4deec",
-    borderRadius: 12,
-    padding: 24,
-    height: 345,
-    overflow: "hidden",
-  },
-  art: {
-    position: "absolute",
-    width: 210,
-    height: 198,
-    right: -80,
-    top: 125,
-    opacity: 0.29,
-  },
-  insightLabel: {
-    fontFamily: fonts.medium,
-    fontSize: 9,
-    letterSpacing: 1.1,
-    color: "#81778d",
-  },
-  insightTitle: {
-    fontFamily: fonts.serif,
-    fontSize: 28,
-    lineHeight: 40,
-    letterSpacing: -0.65,
-    color: colors.lilacInk,
-    marginTop: 18,
-  },
-  compactTitle: { flex: 1, fontSize: 26, lineHeight: 34 },
-  insightBody: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 24,
-    color: "#766d80",
-    marginTop: 14,
-    maxWidth: 350,
-  },
-  sourceCount: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: "#81758d",
-    flexShrink: 1,
-  },
-  insightAction: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 18,
-    backgroundColor: "#fffdfa",
-    borderWidth: 1,
-    borderColor: "#e0d9e7",
-    borderRadius: 7,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginTop: 20,
-  },
-  insightActionText: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: "#675975",
-  },
-  recentHeading: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-    marginTop: 30,
-    marginBottom: 18,
-  },
-  sectionTitle: {
-    fontFamily: fonts.serif,
-    fontSize: 21,
-    color: colors.ink,
-    letterSpacing: -0.4,
-  },
-  small: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted },
-  allNotes: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    minHeight: 44,
-  },
-  allText: { fontFamily: fonts.medium, fontSize: 12, color: colors.green },
-  recentRow: {
-    borderTopWidth: 1,
-    borderColor: colors.line,
-    paddingVertical: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-  },
-  noteIcon: {
-    width: 43,
-    height: 47,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  noteTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
-  preview: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted },
-  footer: {
-    textAlign: "center",
-    fontFamily: fonts.italic,
-    fontSize: 12,
-    color: colors.muted,
-    marginTop: 35,
-    lineHeight: 21,
-  },
-});
+const s=StyleSheet.create({content:{flex:1,paddingHorizontal:20,gap:16},greeting:{fontFamily:fonts.sans,fontSize:28,lineHeight:36,color:colors.ink,marginVertical:6},capture:{flexDirection:'row',gap:12},captureButton:{flex:1,minHeight:48},find:{flexDirection:'row',minHeight:52,alignItems:'center'},findField:{flex:1,minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingLeft:14},findText:{fontFamily:fonts.sans,fontSize:17,color:colors.muted},error:{fontFamily:fonts.sans,fontSize:14,color:colors.ink}});

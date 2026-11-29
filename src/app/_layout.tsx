@@ -2,6 +2,7 @@ import { CaptureConnectionsProvider } from '../providers/capture-connections-pro
 import { Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
+import { colors } from '../components/design/tokens';
 import { stillFonts } from '../components/design/still-fonts';
 import { ActivityIndicator, Text } from 'react-native';
 
@@ -30,7 +31,7 @@ function Routes() {
   return (
     <CaptureConnectionsProvider key={session?.user.id ?? 'signed-out'}>
       {session ? <RecallNotificationBridge key={session.user.id} userId={session.user.id} /> : null}
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false,contentStyle:{backgroundColor:colors.paper} }}>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
