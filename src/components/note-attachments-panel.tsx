@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Text, View } from 'react-native';
 import type { NoteAttachment } from '../lib/attachments-repository';
 import { type CaptureDraft, loadSavedSource } from '../lib/captures';
-import { attachmentPresentation, imageCellWidth, type AttachmentDisplay } from '../lib/attachment-presentation';
+import { attachmentPresentation, imageRows, type AttachmentDisplay } from '../lib/attachment-presentation';
 import { SourcePreview } from './capture-panel';
 import { TextAction } from './note-ui';
 import { Message } from './ui';
@@ -13,7 +13,7 @@ import { colors, fonts } from './design/tokens';
 export function NoteAttachmentsPanel({saved,added,removed,disabled,onToggleRemove,onRemoveDraft}:{
  saved:NoteAttachment[];added:CaptureDraft[];removed:string[];disabled:boolean;onToggleRemove:(id:string)=>void;onRemoveDraft:(id:string)=>void;
 }) {
- const [width,setWidth]=useState(0),[audio,setAudio]=useState<string|null>(null),[full,setFull]=useState<string|null>(null);
+ const [audio,setAudio]=useState<string|null>(null),[full,setFull]=useState<string|null>(null);
  const groups=attachmentPresentation(saved,added,removed);
  const remove=(item:AttachmentDisplay)=>item.saved?onToggleRemove(item.id):onRemoveDraft(item.id);
  if(!saved.length&&!added.length)return null;
@@ -22,12 +22,13 @@ export function NoteAttachmentsPanel({saved,added,removed,disabled,onToggleRemov
      <View style={{flex:1}}><Attachment item={item} active={audio===item.id} onActivate={()=>setAudio(item.id)} onOpenImage={setFull} index={index}/></View>
      <IconButton name="trash" label={`Remove recording ${index+1}`} disabled={disabled} onPress={()=>remove(item)} size={19}/>
    </View>)}
-   <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
-     {groups.images.map((item,index)=><View key={item.id} style={{width:width?imageCellWidth(width):'47%',aspectRatio:1}}>
-       <Attachment item={item} active onActivate={()=>{}} onOpenImage={setFull} index={index}/>
-       <View style={{position:'absolute',top:0,right:0,backgroundColor:colors.paper,borderRadius:16}}><IconButton name="trash" label={`Remove photo ${index+1}`} disabled={disabled} onPress={()=>remove(item)} size={18}/></View>
+   {imageRows(groups.images).map((row,rowIndex)=><View key={row[0].id} style={{flexDirection:'row',gap:12}}>
+     {row.map((item,column)=><View key={item.id} style={{flex:1,minWidth:0,aspectRatio:1}}>
+       <Attachment item={item} active onActivate={()=>{}} onOpenImage={setFull} index={rowIndex*2+column}/>
+       <View style={{position:'absolute',top:0,right:0,backgroundColor:colors.paper,borderRadius:16}}><IconButton name="trash" label={`Remove photo ${rowIndex*2+column+1}`} disabled={disabled} onPress={()=>remove(item)} size={18}/></View>
      </View>)}
-   </View>
+     {row.length===1?<View accessible={false} style={{flex:1,minWidth:0}}/>:null}
+   </View>)}
    {groups.removed.map(item=><TextAction key={item.id} title={`Undo ${item.kind==='image'?'photo':'recording'} removal`} disabled={disabled} onPress={()=>onToggleRemove(item.id)}/>)}
    <Modal visible={!!full} onRequestClose={()=>setFull(null)} animationType="none"><Page><IconButton name="close" label="Close photo" onPress={()=>setFull(null)}/><View style={{flex:1,justifyContent:'center',padding:20}}>{full?<SourcePreview kind="image" uri={full} fullSize/>:null}</View></Page></Modal>
  </View>;

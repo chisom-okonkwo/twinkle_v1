@@ -9,6 +9,7 @@ export function createAutosaveQueue<T, V>(options: {
   let confirmed: string | undefined, running: Promise<void> | undefined;
   return {
     seed(version: V | undefined, value?: T) { latest = undefined; pending = undefined; previous = version; confirmed = value === undefined ? undefined : options.fingerprint(value); },
+    discardUnsent() { if (!running && !pending) latest = undefined; },
     hasPending() { return pending !== undefined; },
     stage(value: T) { latest = value; },
     flush(): Promise<void> {

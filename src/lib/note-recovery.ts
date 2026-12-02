@@ -17,7 +17,7 @@ export function readNoteRecovery(owner: string, id: string) {
 export function listNoteRecoveries(owner: string): NoteRecovery[] {
   const dir = folder(owner);
   if (!dir.exists) return [];
-  return dir.list().filter((v): v is File => v instanceof File && v.name.endsWith('.json')).map(file => parseRecovery(file.textSync(), owner)).filter((v): v is NoteRecovery => !!v).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
+  return dir.list().filter((v): v is File => v instanceof File && v.name.endsWith('.json')).map(file => {try{return parseRecovery(file.textSync(), owner);}catch{return null;}}).filter((v): v is NoteRecovery => !!v).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 export function clearNoteRecovery(owner: string, id: string, confirmed?: NoteRecovery) {
   const file = fileFor(owner, id);

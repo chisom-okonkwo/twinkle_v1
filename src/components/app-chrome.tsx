@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, Image, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, tabArtwork } from './design/icons';
 import { colors, design, IconButton } from './design/primitives';
@@ -35,30 +35,42 @@ export function AppBottomNav({active}:{active:'Home'|'Notes'|'Bursts'}) {
     </Pressable>)}
   </View>;
 }
-// Notes' anchored menu uses the existing dismiss-before-navigation sequencing.
-export function NoteCaptureMenu() {
-  const [open,setOpen]=useState(false); const pending=useRef<(()=>void)|null>(null); const choosing=useRef(false); const reduced=useReducedMotion();
-  const insets=useSafeAreaInsets(); const [progress]=useState(()=>new Animated.Value(0));
-  useEffect(()=>{Animated.timing(progress,{toValue:open?1:0,duration:reduced?0:190,useNativeDriver:true}).start();},[open,progress,reduced]);
+// One mounted control owns the menu; navigation waits for its closing motion.
+export function NoteCaptureMenu({onOpenChange}:{onOpenChange?:(open:boolean)=>void}) {
+  const [open,setOpen]=useState(false),[visible,setVisible]=useState(false);
+  const visibleRef=useRef(false);
+  useEffect(()=>{visibleRef.current=visible;},[visible]);
+  const choosing=useRef(false),pending=useRef<(()=>void)|null>(null);
+  const reduced=useReducedMotion(),insets=useSafeAreaInsets();
+  const [progress]=useState(()=>new Animated.Value(0));
+  useEffect(()=>{onOpenChange?.(visible);},[visible,onOpenChange]);
+  useEffect(()=>{
+    const animation=Animated.timing(progress,{toValue:open?1:0,duration:reduced?0:180,useNativeDriver:true});
+    animation.start(({finished})=>{if(finished&&!open){setVisible(false);const action=pending.current;pending.current=null;action?.();}});
+    return ()=>animation.stop();
+  },[open,progress,reduced]);
+  useFocusEffect(useCallback(()=>{
+    choosing.current=false;
+    const back=BackHandler.addEventListener('hardwareBackPress',()=>{if(!visibleRef.current)return false;pending.current=null;setOpen(false);return true;});
+    return ()=>{back.remove();pending.current=null;setOpen(false);setVisible(false);progress.setValue(0);};
+  },[progress]));
   function choose(capture?:'camera'|'audio') {
     if(choosing.current)return;choosing.current=true;
-    const action=()=>router.push({pathname:'/note',params:capture?{capture}:{}});
-    if(Platform.OS==='ios')pending.current=action;
-    setOpen(false);Keyboard.dismiss();if(Platform.OS!=='ios')action();
+    pending.current=()=>router.push({pathname:'/note',params:capture?{capture}:{}});
+    setOpen(false);Keyboard.dismiss();
   }
-  const bottom=insets.bottom+TAB_HEIGHT+16;
-  const button=(close=false)=><Pressable accessibilityRole="button" accessibilityLabel={close?'Close capture menu':'Add a note'} accessibilityState={{expanded:open}} onPress={()=>{Keyboard.dismiss();if(!close)choosing.current=false;setOpen(!close);}} style={({pressed})=>[s.plus,pressed&&design.pressed]}><SketchOutline radius={25}/><Icon name={close?'close':'plus'} size={25}/></Pressable>;
-  return <>
-    {!open?<View style={[s.addPosition,{bottom}]}>{button()}</View>:null}
-    <Modal visible={open} transparent animationType="none" onRequestClose={()=>setOpen(false)} onDismiss={()=>{const fn=pending.current;pending.current=null;fn?.();}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss capture menu" style={StyleSheet.absoluteFill} onPress={()=>setOpen(false)}/>
-      <View accessibilityViewIsModal style={[s.addPosition,{bottom}]}>
-        <Animated.View style={{gap:8,alignItems:'flex-end',marginBottom:12,opacity:progress,transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[15,0]})}]}}>
-          {([{label:'Image',icon:'image',capture:'camera'},{label:'Text',icon:'text'},{label:'Audio',icon:'mic',capture:'audio'}] as const).map(item=><Pressable key={item.label} accessibilityRole="button" onPress={()=>choose('capture' in item?item.capture:undefined)} style={({pressed})=>[s.menuItem,pressed&&design.pressed]}><SketchOutline radius={10}/><Icon name={item.icon} size={20}/><Text style={s.menuLabel}>{item.label}</Text></Pressable>)}
-        </Animated.View>{button(true)}
-      </View>
-    </Modal>
-  </>;
+  const close=()=>{pending.current=null;setOpen(false);};
+  return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+    {visible?<Pressable accessibilityRole="button" accessibilityLabel="Dismiss capture menu" style={StyleSheet.absoluteFill} onPress={close}/>:null}
+    <View accessibilityViewIsModal={visible} onAccessibilityEscape={close} style={[s.addPosition,{bottom:insets.bottom+TAB_HEIGHT+16}]}>
+      {visible?<Animated.View pointerEvents={open?'auto':'none'} style={{gap:8,alignItems:'flex-end',marginBottom:12,opacity:progress,transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[16,0]})},{scale:progress.interpolate({inputRange:[0,1],outputRange:[.94,1]})}]}}>
+        {([{label:'Image',icon:'image',capture:'camera'},{label:'Text',icon:'text'},{label:'Audio',icon:'mic',capture:'audio'}] as const).map(item=><Pressable key={item.label} accessibilityRole="button" onPress={()=>choose('capture' in item?item.capture:undefined)} style={({pressed})=>[s.menuItem,pressed&&design.pressed]}><SketchOutline radius={10}/><Icon name={item.icon} size={20}/><Text style={s.menuLabel}>{item.label}</Text></Pressable>)}
+      </Animated.View>:null}
+      <Pressable accessibilityRole="button" accessibilityLabel={open?'Close capture menu':'Add a note'} accessibilityState={{expanded:open}} onPress={()=>{Keyboard.dismiss();if(open)close();else{pending.current=null;choosing.current=false;setVisible(true);setOpen(true);}}} style={({pressed})=>[s.plus,pressed&&design.pressed]}>
+        <SketchOutline radius={25}/><Animated.View style={{transform:[{rotate:progress.interpolate({inputRange:[0,1],outputRange:['0deg','45deg']})}]}}><Icon name="plus" size={25}/></Animated.View>
+      </Pressable>
+    </View>
+  </View>;
 }
 const s=StyleSheet.create({
  header:{paddingHorizontal:20,paddingTop:4,paddingBottom:8,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},headerTitle:{fontFamily:fonts.sans,fontSize:22,lineHeight:29,color:colors.ink,flexShrink:1},

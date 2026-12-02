@@ -10,3 +10,5 @@ export function attachmentPresentation(saved:NoteAttachment[],added:CaptureDraft
  return {audio:items.filter(i=>i.kind==='audio'&&!i.removed),images:items.filter(i=>i.kind==='image'&&!i.removed),removed:items.filter(i=>i.removed)};
 }
 export const imageCellWidth=(innerWidth:number,gap=12)=>Math.max(0,(innerWidth-gap)/2);
+
+export function imageRows<T>(images:T[]):T[][] {return Array.from({length:Math.ceil(images.length/2)},(_,index)=>images.slice(index*2,index*2+2));}

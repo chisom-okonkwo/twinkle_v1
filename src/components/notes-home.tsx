@@ -1,16 +1,16 @@
+import { createCollectionFilterCache, collectionScope, collectionEmptyState } from "../lib/collection-filter-cache";
+import { FlashList } from "@shopify/flash-list";
 import { router, useFocusEffect } from "expo-router";
 import {
   type ComponentRef,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import {
   ActivityIndicator,
   AppState,
-  FlatList,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,7 +39,8 @@ import { MAX_SEARCH_LENGTH, normalizeSearch } from "../lib/search";
 import { deleteNote, getNote, NoteConflictError } from "../lib/notes";
 import { getContextPreference, resumePendingContexts } from "../lib/context";
 import { useCaptureConnections } from "../providers/capture-connections-provider";
-import { listNoteRecoveries, clearNoteRecovery, type NoteRecovery } from "../lib/note-recovery";
+import { clearNoteRecovery } from "../lib/note-recovery";
+import { noteSaveCoordinator } from "../lib/note-save-coordinator";
 import { deleteNoteSelection } from "../lib/bulk-note-actions";
 import { sessionStorage } from "../lib/session-storage";
 import { SketchOutline } from "./design/sketch";
@@ -72,7 +73,7 @@ export function NotesHome(
   const [loadingNext, setLoadingNext] = useState(false);
   const [list, setList] = useState(false),
     [loading, setLoading] = useState(true),
-    [loaded, setLoaded] = useState(false),
+    [resultScope, setResultScope] = useState<string | null>(null),
     [error, setError] = useState<string | null>(null);
   useEffect(()=>{
     let active=true;
@@ -80,29 +81,32 @@ export function NotesHome(
     return ()=>{active=false;};
   },[userId]);
   function switchView(){viewChosen.current=true;setList(!list);void sessionStorage.setItem('notes-view.'+userId,list?'grid':'list').catch(()=>{});}
-  const [recoveries, setRecoveries] = useState<NoteRecovery[]>([]);
+  const [menuOpen,setMenuOpen]=useState(false);
   const failedOffset = useRef(0);
   const [selected, setSelected] = useState<Map<string, NoteSummary>>(new Map());
   const [confirmDelete, setConfirmDelete] = useState(false), [busy, setBusy] = useState(false);
   const deletingNow = useRef(false);
   const selectedRef = useRef(selected);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
+  const [filterCache]=useState(createCollectionFilterCache);
+  const scope=collectionScope(userId,collectionVersion,filter,query);
+  const confirmed=resultScope===scope;
   const focused = useRef(false), generation = useRef(0), inFlight = useRef(false), next = useRef(0),
-    controller = useRef<AbortController | null>(null), loadedAt = useRef(0), loadedScope = useRef(''),
-    seenVersion = useRef(collectionVersion);
+    controller = useRef<AbortController | null>(null), loadedAt = useRef(0), loadedScope = useRef('');
   const cancel = useCallback(() => {
     generation.current++;
     controller.current?.abort();
-    inFlight.current = false; setLoading(false);
+    inFlight.current = false;
   }, []);
   const load = useCallback(async (offset = 0, quiet = false) => {
     cancel();
-    if(searchScreen&&!query){setNotes([]);setHasMore(false);setLoaded(true);setLoading(false);setError(null);loadedScope.current=filter+':';loadedAt.current=Date.now();return;}
+    filterCache.activate(userId,collectionVersion);
+    if(searchScreen&&!query){setNotes([]);setHasMore(false);setResultScope(scope);setLoading(false);setError(null);loadedScope.current=scope;loadedAt.current=Date.now();return;}
     const version = generation.current;
     controller.current = new AbortController();
     inFlight.current = true;
     setLoadingNext(offset > 0);
-    if (!quiet) setLoading(true);
+    setLoading(!(quiet&&loadedScope.current===scope));
     setError(null);
     try {
       const page = await readCollection(
@@ -124,9 +128,10 @@ export function NotesHome(
       );
       setHasMore(page.hasMore);
       next.current = page.nextOffset;
-      setLoaded(true);
-      loadedAt.current = Date.now(); loadedScope.current = filter + ":" + query;
-      if (!offset) { seenVersion.current = collectionVersion; }
+      const receivedAt=Date.now();
+      setResultScope(scope);
+      loadedAt.current = receivedAt; loadedScope.current = scope;
+      if(!offset&&!query&&!searchScreen)filterCache.remember(userId,collectionVersion,filter,page,receivedAt);
     } catch (cause) {
       if (version === generation.current) {
         failedOffset.current = offset;
@@ -136,23 +141,23 @@ export function NotesHome(
       if (version === generation.current) {
         inFlight.current = false;
         setLoading(false);
+        setLoadingNext(false);
       }
     }
-  }, [filter, query, cancel, collectionVersion,searchScreen]);
+  }, [filter, query, cancel, collectionVersion,searchScreen,filterCache,userId,scope]);
   useFocusEffect(useCallback(() => {
     focused.current = true;
-    try { setRecoveries(listNoteRecoveries(userId)); } catch { setError("Unfinished changes on this device could not be read. Please retry."); }
-    if (loadedScope.current !== filter + ':' + query || seenVersion.current !== collectionVersion || Date.now() - loadedAt.current > 30000) void load(0, loadedAt.current > 0);
+    if (loadedScope.current !== scope || Date.now() - loadedAt.current >= 30000) void load(0, loadedScope.current===scope);
     const listener = AppState.addEventListener("change", (state) => {
-      if (state === "active") void load(0, loadedAt.current > 0);
+      if (state === "active") void load(0, loadedScope.current===scope);
       else { loadedAt.current = 0; cancel(); }
     });
     return () => {
       focused.current = false;
       listener.remove();
     };
-  }, [load, cancel, filter, query, collectionVersion, userId]));
-  useEffect(() => () => { controller.current?.abort(); generation.current++; }, []);
+  }, [load, cancel, scope]));
+  useEffect(() => () => { controller.current?.abort(); generation.current++; filterCache.clear(); }, [filterCache]);
   // Resume at most once per actual screen focus, not on every search keystroke
   // or media-filter change. The preference and bounded backend flow are reused.
   useFocusEffect(useCallback(() => {
@@ -178,6 +183,7 @@ export function NotesHome(
     }
     cancel();
     setNotes([]);
+    setResultScope(null);
     setHasMore(false);
     setLoading(true);
     setError(null);
@@ -185,14 +191,6 @@ export function NotesHome(
   const open = useCallback(
     (id: string) => router.push({ pathname: "/note", params: { id } }),
     [],
-  );
-  const blocks = useMemo(
-    () =>
-      Array.from(
-        { length: Math.ceil(notes.length / 6) },
-        (_, i) => notes.slice(i * 6, (i + 1) * 6),
-      ),
-    [notes],
   );
   function select(note: NoteSummary) {
     if (busy) return;
@@ -204,22 +202,30 @@ export function NotesHome(
     const targets = [...selectedRef.current.values()];
     setConfirmDelete(false); setBusy(true); cancel(); setLoading(false); setError(null);
     const result = await deleteNoteSelection(targets, async target => {
-      const current = await getNote(userId, target.id);
-      if (current.updated_at !== target.updated_at) throw new NoteConflictError();
-      await deleteNote(userId, current);
+      const release=noteSaveCoordinator.hold(userId,target.id);
+      try {
+        await noteSaveCoordinator.wait(userId,target.id);
+        const current = await getNote(userId, target.id);
+        if (current.updated_at !== target.updated_at) throw new NoteConflictError();
+        await deleteNote(userId, current);
+        try {clearNoteRecovery(userId,target.id);}catch{/* Report local cleanup separately below. */}
+      } finally {release();}
     });
     let localCleanupFailed = false;
     if (result.deleted.length) { for (const id of result.deleted) { try { clearNoteRecovery(userId,id); } catch { localCleanupFailed = true; } } notesChanged(); }
     setNotes(old => old.filter(note => !result.deleted.includes(note.id)));
     next.current = Math.max(0, next.current - result.deleted.length);
     setSelected(old => new Map([...old].filter(([id]) => result.failed.includes(id))));
-    if (result.failed.length) setError(`${result.deleted.length} deleted. ${result.failed.length} could not be deleted; they may have changed on another device. Review them before retrying.`);
+    if (result.failed.length) setError(`${result.failed.length} ${result.failed.length===1?'note could':'notes could'} not be deleted. Pull down to refresh, then select the notes again to try.`);
     if (localCleanupFailed && !result.failed.length) setError('The notes were deleted, but a recovery copy on this device could not be cleared.');
     deletingNow.current = false; setBusy(false);
+    if(result.failed.length){setSelected(new Map());loadedAt.current=0;}
   }
   const waiting = normalizeSearch(text) !== query;
+  const emptyState=collectionEmptyState({confirmed,loading,waiting,error:!!error,idle:searchScreen&&!query&&!waiting});
   return (
     <Page background={colors.library}>
+      <View style={{flex:1}} aria-hidden={menuOpen} accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen?'no-hide-descendants':'auto'}>
       {selected.size ? <View style={[design.row, { padding: 18, gap: 18, flexWrap: 'wrap' }]}>
         <Text style={design.muted} accessibilityLiveRegion="polite">{selected.size} selected</Text>
         <TextAction title={busy ? 'Deleting…' : 'Delete'} destructive disabled={busy} onPress={() => setConfirmDelete(true)} />
@@ -253,9 +259,18 @@ export function NotesHome(
               onPress={() => {
                 if (item.key !== filter) {
                   cancel();
-                  setNotes([]);
-                  setHasMore(false);
-                  setLoading(true);
+                  const cached=filterCache.read(userId,collectionVersion,item.key);
+                  const selectedScope=collectionScope(userId,collectionVersion,item.key,query);
+                  setNotes(cached?.page.items??[]);
+                  setHasMore(cached?.page.hasMore??false);
+                  next.current=cached?.page.nextOffset??0;
+                  failedOffset.current=0;
+                  loadedAt.current=cached?.fresh?cached.receivedAt:0;
+                  loadedScope.current=cached?selectedScope:'';
+                  setResultScope(cached?selectedScope:null);
+                  setLoading(!cached);
+                  setLoadingNext(false);
+                  setError(null);
                   setFilter(item.key);
                 }
               }}
@@ -274,68 +289,27 @@ export function NotesHome(
           <Pressable disabled accessibilityRole="button" accessibilityLabel="Favorites unavailable" accessibilityState={{disabled:true}} style={[design.chip,{opacity:.55,borderWidth:0}]}><SketchOutline radius={18}/><Text style={design.chipText}>Favorites</Text></Pressable>
         </ScrollView></>:null}
       </View>
-      <FlatList
-        data={blocks}
+      <FlashList
+        key={`${list?'list':'tiles'}:${filter}`}
+        data={confirmed?notes:[]}
         extraData={selected}
+        masonry={!list}
+        numColumns={list?1:2}
+        optimizeItemArrangement={false}
         onEndReachedThreshold={0.7}
-        onEndReached={() => { if (hasMore && !inFlight.current && !busy && !waiting && !error) void load(next.current); }}
-        keyExtractor={(block) => block[0].id}
+        onEndReached={()=>{if(confirmed&&hasMore&&!loading&&!inFlight.current&&!busy&&!waiting&&!error)void load(next.current);}}
+        keyExtractor={note=>note.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.scroll,searchScreen&&{paddingBottom:24}]}
-        initialNumToRender={1}
-        maxToRenderPerBatch={1}
-        windowSize={3}
-        refreshing={loading && loaded && !waiting && !loadingNext}
-        onRefresh={() => {
-          if (!inFlight.current && !waiting) void load();
-        }}
-        renderItem={({ item: block }) =>
-          list
-            ? (
-              <View>
-                {block.map((note) => (
-                  <SavedNoteCard
-                    key={note.id}
-                    note={note}
-                    onOpen={open}
-                    onSelect={select}
-                    selecting={selected.size > 0}
-                    selected={selected.has(note.id)}
-                    wide
-                    searching={Boolean(query)}
-                  />
-                ))}
-              </View>
-            )
-            : (
-              <View style={s.columns}>
-                {[0, 1].map((column) => (
-                  <View key={column} style={s.column}>
-                    {block.filter((_, index) => index % 2 === column).map(
-                      (note) => (
-                        <SavedNoteCard
-                          key={note.id}
-                          note={note}
-                          onOpen={open}
-                          onSelect={select}
-                    selecting={selected.size > 0}
-                    selected={selected.has(note.id)}
-                          searching={Boolean(query)}
-                        />
-                      ),
-                    )}
-                  </View>
-                ))}
-              </View>
-            )}
+        contentContainerStyle={[s.scroll,!list&&{paddingHorizontal:14},searchScreen&&{paddingBottom:24}]}
+        refreshing={loading&&confirmed&&notes.length>0&&!waiting&&!loadingNext}
+        onRefresh={()=>{if(!inFlight.current&&!waiting)void load();}}
+        renderItem={({item:note})=><View style={!list?{paddingHorizontal:6}:undefined}>
+          <SavedNoteCard note={note} onOpen={open} onSelect={select} selecting={selected.size>0} selected={selected.has(note.id)} wide={list} searching={Boolean(query)}/>
+        </View>}
         ListHeaderComponent={
           <>
-            {recoveries.length ? <View style={{ gap: 12, paddingBottom: 18 }}>
-              <Text style={design.muted}>Unfinished changes on this device</Text>
-              {recoveries.map(item => <TextAction key={item.id} title={item.title.trim() || item.content.slice(0,65) || 'Continue your unfinished note'} onPress={() => open(item.id)} />)}
-            </View> : null}
             {!searchScreen && !query && !waiting && filter === "all" && saved?.userId === userId
               ? (
                 <RelatedNotesPanel
@@ -359,7 +333,7 @@ export function NotesHome(
 
           </>
         }
-        ListEmptyComponent={searchScreen&&!query&&!waiting?undefined:loading || waiting
+        ListEmptyComponent={emptyState==="loading"
           ? (
             <View style={s.empty}>
               <ActivityIndicator
@@ -368,7 +342,7 @@ export function NotesHome(
               />
             </View>
           )
-          : !error
+          : emptyState==="empty"
           ? (
             <View style={s.empty}>
               <Icon name="text" color={colors.muted} size={32} />
@@ -387,10 +361,11 @@ export function NotesHome(
             </View>
           )
           : undefined}
-        ListFooterComponent={<View style={s.footer}>{hasMore&&loading?<ActivityIndicator accessibilityLabel="Loading more notes" color={colors.ink}/>:null}</View>}
+        ListFooterComponent={<View style={s.footer}>{confirmed&&hasMore&&loadingNext&&loading?<ActivityIndicator accessibilityLabel="Loading more notes" color={colors.ink}/>:null}</View>}
 
       />
-      {!searchScreen?<NoteCaptureMenu/>:null}
+      </View>
+      {!searchScreen?<NoteCaptureMenu onOpenChange={setMenuOpen}/>:null}
       <Confirmation
         visible={confirmDelete}
         title={`Delete ${selected.size} ${selected.size === 1 ? 'note' : 'notes'}?`}

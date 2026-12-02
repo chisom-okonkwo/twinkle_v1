@@ -25,6 +25,8 @@ import { type CaptureDraft, discardDraft, discardCapture, removeLocalAsset } fro
 import { createAutosaveQueue } from '../lib/autosave-queue';
 import { withDeadline } from '../lib/capture-network';
 import { persistAutosavedNote } from '../lib/autosave-note';
+import { noteSaveCoordinator } from '../lib/note-save-coordinator';
+import { hasNoteMaterial } from '../lib/recovery-autosave';
 import { startSavedContext } from '../lib/context';
 import { recoveryKey, type NoteRecovery } from '../lib/note-recovery-types';
 import { readNoteRecovery, writeNoteRecovery, clearNoteRecovery } from '../lib/note-recovery';
@@ -56,6 +58,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
   const [busy, setBusy] = useState<'save' | 'delete' | 'remove' | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [saving, setSaving] = useState(false), [paused, setPaused] = useState(false);
+  const pendingEmptyLeave=useRef<(()=>void)|null>(null);
   const latest = useRef<NoteRecovery | null>(null), left = useRef(false), lastAnnounced = useRef('');
   const lastConfirmed = useRef<Note | undefined>(undefined), confirmedKey = useRef<string | undefined>(undefined), protectedKey = useRef<string | undefined>(undefined), wrote = useRef(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -82,9 +85,9 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
   const operation = useRef(false);
   const noteDirty = normalizeNoteTitle(title) !== (note?.title ?? '') || content !== (note?.content ?? '') || Boolean(draft) || added.length > 0 || removed.length > 0;
   const dirty = noteDirty || contextDirty || sourceDirty;
-  const localOnly = !content.trim() && !captureIds.length && Boolean(title.trim() || note);
   const imported = importProvenance(note?.import_metadata);
 
+  useEffect(()=>noteSaveCoordinator.hold(userId,id??newMediaNoteId),[userId,id,newMediaNoteId]);
   const [autosave] = useState(() => createAutosaveQueue<NoteRecovery, Note>({
     fingerprint: recoveryKey,
     save: persistAutosavedNote,
@@ -104,6 +107,8 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
         setAdded(old => old.filter(item => !value.captureIds.includes(item.asset.id)));
         setRemoved(old => old.filter(id => !value.removedIds.includes(id)));
         setConflict(false);
+        setPaused(false);
+        if(current)setError(null);
       }
       value.added.filter(item => value.captureIds.includes(item.asset.id)).forEach(item => removeLocalAsset(item.asset));
       if (current) for (const id of value.removedIds) { if (!latest.current?.captureIds.includes(id)) void discardCapture(id).catch(() => {}); }
@@ -117,6 +122,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
     void startSavedContext(userId,saved.id).catch(() => {});
   }
   useLayoutEffect(() => {
+    if(draft||title.trim()||content.trim()||captureIds.length)pendingEmptyLeave.current=null;
     latest.current = { userId, id: note?.id ?? id ?? newMediaNoteId, title: normalizeNoteTitle(title), content,
       updatedAt: new Date().toISOString(), previous: lastConfirmed.current ?? note ?? undefined,
       captureIds, removedIds: removed, initialCaptureId, attachments, added, draft };
@@ -125,38 +131,63 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
     if (!latest.current) return;
     const value = latest.current;
     if (confirmedKey.current === recoveryKey(value) && !value.draft && !autosave.hasPending()) { clearNoteRecovery(userId,value.id,value); return; }
-    if (!value.title.trim() && !value.content.trim() && !value.captureIds.length && !value.draft && !value.previous) return;
+    if (!hasNoteMaterial(value)) {
+      autosave.discardUnsent();
+      if(value.draft){writeNoteRecovery(value);protectedKey.current=recoveryKey(value);}
+      else if (!value.previous) clearNoteRecovery(userId,value.id);
+      return;
+    }
     autosave.stage(value);
     writeNoteRecovery(value); protectedKey.current = recoveryKey(value);
   }
   async function flush() {
-    if (!latest.current || (!latest.current.content.trim() && !latest.current.captureIds.length)) return;
+    if (!latest.current || !hasNoteMaterial(latest.current) || conflict) return;
+    if(confirmedKey.current===recoveryKey(latest.current)&&!autosave.hasPending())return;
     if (active.current) { setSaving(true); setError(null); }
     try { await autosave.flush(); }
     catch (cause) {
-      if (active.current) { setPaused(true); setError((latest.current && protectedKey.current === recoveryKey(latest.current) ? 'Your changes are kept on this device. ' : 'Keep this note open: your latest changes could not be protected. ') + errorMessage(cause)); setConflict(cause instanceof NoteConflictError); }
+      if (active.current) { const changed=cause instanceof NoteConflictError;setPaused(true);setConflict(changed);setError(changed?errorMessage(cause):latest.current&&protectedKey.current===recoveryKey(latest.current)?'Couldn’t connect. Your changes are kept on this device and will save automatically when the connection returns.':'Couldn’t save yet. Keep this note open until the connection returns.'); }
     } finally { if (active.current) setSaving(false); }
   }
-  function requestLeave(repeat: () => void) {
+  async function requestLeave(repeat: () => void) {
     if (operation.current || captureBusy || sourceBusy) { setError('Let the current recording or upload finish before leaving.'); return; }
     if (contextDirty || sourceDirty) { setDetailsOpen(true); setError('Save or cancel the changes in note details before leaving. Your note text is auto-saved.'); return; }
     try { stash(); } catch { setError('Your latest changes could not be protected on this device. Please keep this note open and retry.'); return; }
+    if(latest.current&&!hasNoteMaterial(latest.current)&&!latest.current.draft){
+      pendingEmptyLeave.current=repeat;
+      operation.current=true;setBusy('delete');
+      try {
+        autosave.discardUnsent();
+        await autosave.flush(); // Resolve any uncertain earlier write before removal.
+        const saved=lastConfirmed.current;
+        if(saved){await deleteNote(userId,saved);notesChanged();}
+        clearNoteRecovery(userId,latest.current.id);
+        pendingEmptyLeave.current=null;left.current=true;setLeaving(true);disablePrevention();repeat();
+      } catch {if(active.current){setPaused(true);setError('Couldn’t connect. This empty note will close automatically when the connection returns.');}}
+      finally {operation.current=false;if(active.current)setBusy(null);}
+      return;
+    }
     left.current = true;
     if (wrote.current && lastConfirmed.current) { if (latest.current && confirmedKey.current === recoveryKey(latest.current) && !autosave.hasPending()) announce(lastConfirmed.current); else notesChanged(); }
-    if (!paused) void flush();
+    if (!conflict) void flush();
     setLeaving(true); disablePrevention(); repeat();
   }
-  const disablePrevention = usePreventRemove((dirty || note !== null || saving || Boolean(busy) || captureBusy || sourceBusy) && !leaving,
-    ({ repeat }) => requestLeave(repeat));
+  const disablePrevention = usePreventRemove((dirty || note !== null || saving || autosave.hasPending() || Boolean(busy) || captureBusy || sourceBusy) && !leaving,
+    ({ repeat }) => {void requestLeave(repeat);});
   useEffect(() => {
-    if (loading || loadError || conflict || busy || !noteDirty) return;
+    if (loading || loadError || conflict || busy) return;
+    if(pendingEmptyLeave.current && latest.current && !hasNoteMaterial(latest.current)){
+      const timer=setTimeout(()=>{const repeat=pendingEmptyLeave.current;if(repeat)void requestLeave(repeat);},3000);
+      return ()=>clearTimeout(timer);
+    }
+    if(!noteDirty&&!autosave.hasPending())return;
     const protect = setTimeout(() => { try { stash(); } catch { setError('Your recovery copy could not be saved. Keep this note open until it saves.'); } }, 150);
-    const save = paused || captureBusy || sourceBusy ? undefined : setTimeout(() => { try { stash(); } catch { setError('Your recovery copy could not be saved. Saving to your account…'); } void flush(); }, 900);
+    const save = captureBusy || sourceBusy ? undefined : setTimeout(() => { try { stash(); } catch { setError('Your recovery copy could not be saved. Saving to your account…'); } void flush(); }, paused?3000:lastConfirmed.current?600:0);
     return () => { clearTimeout(protect); if (save) clearTimeout(save); };
   });
   useEffect(() => {
-    const sub = AppState.addEventListener('change', state => {
-      if (state !== 'active' && !loading && !loadError && noteDirty) { try { stash(); if (!paused && !captureBusy && !sourceBusy) void flush(); } catch {} }
+    const sub = AppState.addEventListener('change', () => {
+      if (!loading && !loadError && (noteDirty||autosave.hasPending()) && !conflict) { try { stash(); if (!captureBusy && !sourceBusy) void flush(); } catch {} }
     });
     return () => sub.remove();
   });
@@ -177,10 +208,15 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
     const abort = new AbortController();
     let recovery: NoteRecovery | null = null;
     let recoveryReadFailed = false;
-    try { recovery = readNoteRecovery(userId,id); } catch { recoveryReadFailed = true; }
-    const timeout = recovery ? 3000 : 15000;
-    Promise.allSettled([withDeadline(signal => getNote(userId,id,signal),timeout,abort.signal),withDeadline(signal => listAttachments(id,signal),timeout,abort.signal)]).then(results => {
-      if (!current) return;
+    const opening=async()=>{
+      await noteSaveCoordinator.wait(userId,id);
+      if(!current) return null;
+      try { recovery = readNoteRecovery(userId,id); } catch { recoveryReadFailed = true; }
+      const timeout = recovery ? 3000 : 15000;
+      return Promise.allSettled([withDeadline(signal => getNote(userId,id,signal),timeout,abort.signal),withDeadline(signal => listAttachments(id,signal),timeout,abort.signal)]);
+    };
+    void opening().then(results => {
+      if (!current || !results) return;
       const [noteResult, mediaResult] = results;
       if (!recovery && (noteResult.status === 'rejected' || mediaResult.status === 'rejected')) throw noteResult.status === 'rejected' ? noteResult.reason : (mediaResult as PromiseRejectedResult).reason;
       const remote = noteResult.status === 'fulfilled' ? noteResult.value : null;
@@ -198,8 +234,8 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
       const baseline = saved && mediaResult.status === 'fulfilled' ? { userId, id, title: saved.title, content: saved.content, captureIds: media.map(a=>a.capture_id), removedIds: [], attachments: media, added: [], draft: null, updatedAt: saved.updated_at } : undefined;
       const changedRemotely = unavailable || !!desired?.previous && !!remote && remote.updated_at !== desired.previous.updated_at && !remoteMatches;
       autosave.seed(changedRemotely ? desired?.previous : saved ?? undefined, baseline); confirmedKey.current = baseline ? recoveryKey(baseline) : undefined;
-      setPaused(!!desired); setConflict(changedRemotely);
-      setError(desired ? changedRemotely ? 'The cloud note changed or was deleted. Your unfinished writing is kept here. Copy what you want to keep before reloading.' : 'Unfinished changes recovered from this device. Review them, then tap Retry saving.' : recoveryReadFailed ? 'The recovery copy could not be read. Your cloud note is still available.' : null);
+      setPaused(false); setConflict(changedRemotely);
+      setError(changedRemotely?'The saved note changed or was deleted. Your writing is kept here; copy the changes you want to keep before reloading.':recoveryReadFailed?'The local copy could not be read. Your saved note is still available.':null);
       setLoadError(null);
     }).catch((cause: unknown) => { if (current) setLoadError(errorMessage(cause)); })
       .finally(() => { if (current) setLoading(false); });
@@ -274,7 +310,6 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
       <View style={editorStyle.topbar}>
         <IconButton name="back" label="Back to notes" style={{ backgroundColor: colors.white }} onPress={back} disabled={Boolean(busy) || captureBusy || sourceBusy} />
         <View style={{flex:1}}/>
-        <Text style={editorStyle.date} accessibilityLiveRegion="polite">{saving ? 'Saving…' : paused ? 'Saved on device' : localOnly ? 'Add text or media' : noteDirty ? 'Saving…' : note ? 'Saved' : ''}</Text>
       </View>
       {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color="#465a39" /></View>
         : loadError ? <View style={noteStyles.editorBody}>
@@ -282,12 +317,11 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
           {validId ? <Action title="Try again" secondary onPress={reload} /> : null}
         </View> : <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={editorStyle.content}>
           <Message text={error} error />
-          {paused && !conflict ? <TextAction title="Retry saving" onPress={() => { setPaused(false); try { stash(); } catch { setError('Your recovery copy could not be saved. Saving to your account…'); } void flush(); }} /> : null}
 
           {conflict ? <TextAction title="Reload saved note" onPress={() => setConfirmReload(true)} disabled={Boolean(busy)} /> : null}
           <AutoGrowingInput accessibilityLabel="Note title" placeholder="Title" placeholderTextColor={colors.faint}
             style={editorStyle.title} value={title} onChangeText={setTitle} maxLength={MAX_NOTE_TITLE_LENGTH}
-            onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} editable={!busy && !sourceBusy} />
+            onFocus={() => {pendingEmptyLeave.current=null;setWriting(true);}} onBlur={() => setWriting(false)} editable={!busy && !sourceBusy} />
           <PencilLine/>
           <View style={editorStyle.metadata}>
             <Text style={editorStyle.date}>{note?.capture_method === 'image' ? 'Photo' : note?.capture_method === 'audio' ? 'Audio' : 'Note'}</Text><View style={editorStyle.divider} />
@@ -296,7 +330,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
           </View>
           <AutoGrowingInput accessibilityLabel="Note content" multiline style={editorStyle.body}
             placeholder="What’s on your mind?" placeholderTextColor={colors.faint} autoFocus={!id && !initialCapture}
-            value={content} onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} onChangeText={setContent} editable={!busy && !sourceBusy} maxLength={MAX_NOTE_LENGTH} />
+            value={content} onFocus={() => {pendingEmptyLeave.current=null;setWriting(true);}} onBlur={() => setWriting(false)} onChangeText={setContent} editable={!busy && !sourceBusy} maxLength={MAX_NOTE_LENGTH} />
           <View onLayout={event => {
             captureTop.current = event.nativeEvent.layout.y;
             if (revealCapture.current && event.nativeEvent.layout.height > 0) {
@@ -318,7 +352,6 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
             onRemoveDraft={captureId => void removeStaged(captureId)} />
           {captureIds.length >= MAX_NOTE_ATTACHMENTS ? <Text style={noteStyles.meta}>This note has 10 attachments. Remove one to add another.</Text> : null}
           {!content.trim() && !captureIds.length && removed.length ? <Text style={noteStyles.meta}>Add some words before saving without any attachments, or undo the removal.</Text> : null}
-          <Text style={[noteStyles.meta,!localOnly&&!paused&&{display:'none'}]}>{localOnly ? 'Add some words or an attachment to save this note to your account. Your unfinished draft stays on this device.' : saving ? 'Saving to your private notes…' : paused ? 'Your latest changes are kept on this device.' : noteDirty ? 'Your note saves automatically.' : note ? 'Saved in your private notes' : 'Your note will save as you write.'}</Text>
           {contextDirty || sourceDirty ? <TextAction title="Finish your added context in note details" onPress={() => { detailsReveal.current = true; setDetailsOpen(true); }} /> : null}
           <View style={[noteStyles.editorMeta, !detailsOpen && { display: 'none' }]} onLayout={event => { if (detailsOpen && detailsReveal.current && event.nativeEvent.layout.height > 0) { detailsReveal.current = false; scroll.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 24), animated: false }); } }}>
             <TextAction title="Hide note details" onPress={() => setDetailsOpen(false)} />

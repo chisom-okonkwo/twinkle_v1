@@ -233,7 +233,7 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
     </> : <View style={[noteStyles.card, { gap: 12 }]}>
       <Text style={styles.label}>{draft.asset.kind === 'image' ? 'Your photo' : 'Your recording'}</Text>
       <SourcePreview key={draft.asset.id} kind={draft.asset.kind} uri={draft.asset.uri} />
-      <Text style={noteStyles.meta}>{draft.processed ? 'Review the text before adding it. Your existing words stay intact. You can clear this text and keep just the attachment.' : 'Confirm to send this source to OpenAI for text extraction. Or add the original without using AI. Your note stays unchanged until you choose Add to note.'}</Text>
+      {draft.processed?<Text style={noteStyles.meta}>Review the text before adding it.</Text>:null}
       {draft.processed ? <>
         <TextInput accessibilityLabel="Review extracted text" multiline value={draft.extractedText ?? ''} onChangeText={extractedText => onDraft({ ...draft, extractedText })} style={[styles.input, styles.editor]} editable={!busy && !disabled} />
       </> : null}

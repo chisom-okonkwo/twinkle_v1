@@ -20,6 +20,7 @@ export type BurstsSnapshot = {
   position: number;
   tray_count: number;
   card: BurstCard | null;
+  upcoming?: BurstCard[];
   pending?: number;
   action_id?: string;
   undo_until?: string | null;
@@ -73,19 +74,20 @@ export function parseBursts(value: unknown): BurstsSnapshot {
     v.threshold !== 50 || !Number.isInteger(v.position) || v.position < 0 ||
     v.position > 10 || !Number.isInteger(v.tray_count)
   ) return fail();
-  if (v.status === "ready") {
-    const c = v.card;
-    if (
-      !c || !uuid(c.id) || !uuid(c.note_id) || !uuid(c.excerpt_id) ||
-      typeof c.quote !== "string" || !c.quote.trim() || c.quote.length > 1200 ||
-      typeof c.title !== "string" ||
-      !["photo", "audio", null].includes(c.media) ||
-      (c.short_quote !== null &&
-        (typeof c.short_quote !== "string" ||
-          !c.quote.includes(c.short_quote))) ||
-      (c.captured_at !== null && !Number.isFinite(Date.parse(c.captured_at)))
-    ) return fail();
-  } else if (v.card !== null) return fail();
+  const validCard = (c: BurstCard | null | undefined) => !!c &&
+    uuid(c.id) && uuid(c.note_id) && uuid(c.excerpt_id) &&
+    typeof c.quote === "string" && !!c.quote.trim() && c.quote.length <= 1200 &&
+    typeof c.title === "string" && ["photo", "audio", null].includes(c.media) &&
+    (c.source === null || typeof c.source === "string") &&
+    (c.short_quote === null || typeof c.short_quote === "string" && !!c.short_quote.trim() && c.quote.includes(c.short_quote)) &&
+    (c.captured_at === null || typeof c.captured_at === "string" && Number.isFinite(Date.parse(c.captured_at)));
+  if (v.status === "ready" ? !validCard(v.card) : v.card !== null) return fail();
+  if (v.upcoming !== undefined) {
+    if (!Array.isArray(v.upcoming) || v.upcoming.length > Math.min(2,10-v.position) ||
+      (v.status !== "ready" && v.upcoming.length) || v.upcoming.some(c=>!validCard(c))) return fail();
+    const cards=[...(v.card?[v.card]:[]),...v.upcoming];
+    if (new Set(cards.map(c=>c.id)).size!==cards.length || new Set(cards.map(c=>c.note_id)).size!==cards.length) return fail();
+  }
   return v;
 }
 export function createBurstsRepository(client: SupabaseClient<Database>) {

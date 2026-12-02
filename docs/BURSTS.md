@@ -94,3 +94,9 @@ The user confirmed the main Android emulator flows on November 27 after the focu
 7. Check capture, search, imports, Home connections, Themes and Flashbacks normally. Use the rollback SQL fixtures for exact cooldown boundaries instead of altering real user timestamps.
 
 The user confirmed the usability corrections on November 27 and the relevant checks passed. The separate microphone correction is documented in the usability guide.
+
+### Preloaded paper stack
+
+The snapshot RPC additionally returns `upcoming` (zero to two complete, owner-validated cards within the current ten-card segment). These are existing server reservations, not separately generated or client-selected excerpts. Reading previews never changes `presented_at`, `last_seen_at` or the round counter. Two valid exposed reservations stay stable during an active short-return session; source changes always invalidate them, and a return after 24 hours retains the existing reassessment policy. Later unexposed reservations can adapt to new material.
+
+The app renders those actual passages beneath the active card, makes the next one visible at swipe completion, and prevents further actions until the existing idempotent RPC confirms its promotion. A failed or conflicting request is reconciled against the server instead of queuing independent speculative swipes. Background reads cannot overwrite an in-flight action. Focus/foreground and source-change signals discard previews before revalidation. This adds no model calls or change to selection eligibility, privacy, cooldowns, exclusions, tray holds or Home discovery.

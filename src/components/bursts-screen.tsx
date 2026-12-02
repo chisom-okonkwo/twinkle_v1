@@ -21,6 +21,7 @@ import { BurstSwipe } from "./burst-swipe";
 import { FlashbackCard } from "./flashback-card";
 import { burstLayout } from "../lib/burst-gesture";
 import {
+  type BurstCard,
   type BurstRequest,
   type BurstSaved,
   type BurstsSnapshot,
@@ -46,6 +47,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
     { id: string; until: string; message: string } | null
   >(null);
   const [gestureVersion, setGestureVersion] = useState(0);
+  const [handoff,setHandoff]=useState<BurstCard|null>(null);
   const loadedView = useRef<string | null>(null);
   const visibleCard = useRef<string | null>(null);
   const signalCard = useRef<string | null | undefined>(undefined);
@@ -73,6 +75,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
       dirty.current = true;
       return;
     }
+    setHandoff(null);
     setHasPending(!!pending.current);
     setBusy(false);
     if (pending.current) {
@@ -111,9 +114,10 @@ export function BurstsScreen({ userId }: { userId: string }) {
   }, [view]);
   useFocusEffect(useCallback(() => {
     active.current = true;
+    setSnapshot(old=>old?{...old,upcoming:[]}:old);
     void load(loadedView.current === view && !(visibleCard.current && signalCard.current !== undefined && signalCard.current !== visibleCard.current));
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void load(loadedView.current === view);
+      if (state === "active") {setSnapshot(old=>old?{...old,upcoming:[]}:old);void load(loadedView.current === view);}
       else {
         generation.current++;
         controller.current?.abort();
@@ -138,6 +142,8 @@ export function BurstsScreen({ userId }: { userId: string }) {
     };
     const stop = listenForBurstChanges(getSupabase(), userId, signal => {
       signalCard.current = signal.current_card_id;
+      // Even a change to an upcoming source must discard its preview at once.
+      if (!working.current) setSnapshot(old=>old?{...old,upcoming:[]}:old);
       if (active.current && !working.current && visibleCard.current && signal.current_card_id !== visibleCard.current) setLoading(true);
       refresh();
     });
@@ -168,7 +174,10 @@ export function BurstsScreen({ userId }: { userId: string }) {
     setUndo(null);
     pending.current = request;
     setHasPending(true);
-    const version = generation.current;
+    // An older quiet read must not overwrite or report an error over this action.
+    controller.current?.abort();
+    const version = ++generation.current;
+    setLoading(false);
     try {
       const result = await readBursts(request);
       pending.current = null;
@@ -179,6 +188,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
         return;
       }
       if ("status" in result) {
+        setHandoff(null);
         visibleCard.current = result.card?.id ?? null;
         setSnapshot(result);
         setGestureVersion(v => v + 1);
@@ -213,6 +223,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
       }
     } catch {
       if (active.current && version === generation.current) {
+        setHandoff(null);
         setError(
           "That action couldn’t be confirmed. Retry to safely check and finish it.",
         );
@@ -223,12 +234,14 @@ export function BurstsScreen({ userId }: { userId: string }) {
         setBusy(false);
         if (dirty.current) {
           dirty.current = false;
-          if (signalCard.current !== visibleCard.current) void load(true);
+          void load(true);
         }
       }
     }
   }
   function act(command: BurstRequest["command"], targetId?: string) {
+    if(working.current || pending.current)return;
+    if((command==='pass'||command==='save') && targetId===snapshot?.card?.id) setHandoff(snapshot?.upcoming?.[0]??null);
     void perform({
       command,
       actionId: randomUUID(),
@@ -263,9 +276,10 @@ export function BurstsScreen({ userId }: { userId: string }) {
       if (active.current) setBusy(false);
     }
   }
-  const Paper=dimensions.fontScale>1.5?ScrollView:View;
   const Body=view==="deck"?View:ScrollView;
-  const card = snapshot?.card;
+  const card = handoff ?? snapshot?.card;
+  const upcoming=snapshot?.upcoming??[];
+  const nextCard=upcoming[handoff?1:0], rearCard=handoff?undefined:upcoming[1];
   const quote = card &&
     (card.quote.length > layout.characters && card.short_quote
       ? card.short_quote
@@ -378,10 +392,10 @@ export function BurstsScreen({ userId }: { userId: string }) {
           ? (
             <>
               <View style={{ height: layout.cardHeight,marginHorizontal:4 }}>
-              <SketchBox style={[StyleSheet.absoluteFill,{transform:[{rotate:'-3deg'}]}]} radius={28}/>
-              <SketchBox style={[StyleSheet.absoluteFill,{transform:[{rotate:'2deg'}]}]} radius={28}/>
-              {busy ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator accessibilityLabel="Opening the next thought" color={colors.green} /></View> : null}
+              {busy && !handoff ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator accessibilityLabel="Opening the next thought" color={colors.green} /></View> : null}
               <BurstSwipe
+                underlay={nextCard?<BurstPaperCard card={nextCard} height={layout.cardHeight} fontScale={dimensions.fontScale} characters={layout.characters}/>:undefined}
+                rear={rearCard?<BurstPaperCard card={rearCard} height={layout.cardHeight} fontScale={dimensions.fontScale} characters={layout.characters}/>:undefined}
                 identity={card.id + ":" + gestureVersion + ":" + (error ?? "")}
                 label={date + ". " + quote + ". " + card.title}
                 width={Math.min(dimensions.width - 40, 560)}
@@ -389,41 +403,7 @@ export function BurstsScreen({ userId }: { userId: string }) {
                 onOpen={() => open(card.note_id)}
                 onSwipe={(direction) => act(direction, card.id)}
               >
-                <View style={{height:layout.cardHeight,backgroundColor:colors.paper,borderRadius:28,overflow:'hidden'}}>
-                <Paper style={{flex:1}} {...(dimensions.fontScale>1.5?{nestedScrollEnabled:true,contentOffset:scrollPosition?.id===card.id?{x:0,y:scrollPosition.y}:undefined,onScrollEndDrag:(event:import('react-native').NativeSyntheticEvent<import('react-native').NativeScrollEvent>)=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y}),contentContainerStyle:{padding:16,gap:8}}:{style:[s.paper,{flex:1}]})}>
-                  <Text style={s.context} numberOfLines={2}>
-                    {date}
-                    {card.source ? " · " + card.source : ""}
-                  </Text>
-                  <PencilLine/>
-                  {dimensions.fontScale>1.5?<Text style={s.quote}>{quote}</Text>:<ScrollView
-                    key={card.excerpt_id}
-                    contentOffset={scrollPosition?.id === card.id ? {x:0,y:scrollPosition.y} : undefined}
-                    onScrollEndDrag={event=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y})}
-                    onMomentumScrollEnd={event=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y})}
-                    nestedScrollEnabled
-                    showsVerticalScrollIndicator
-                    contentContainerStyle={{ paddingVertical: 4 }}
-                    style={s.passage}
-                  >
-                    <Text style={s.quote}>{quote}</Text>
-                  </ScrollView>}
-                  <PencilLine/>
-                  <View style={s.cardFooter}>
-                    <Text style={s.secondary} numberOfLines={2}>
-                      {card.title}
-                    </Text>
-                    {card.media
-                      ? (
-                        <Text style={s.context}>
-                          {card.media === "photo"
-                            ? "Photo attached"
-                            : "Audio attached"}
-                        </Text>
-                      )
-                      : null}
-                  </View>
-                </Paper><SketchOutline radius={28}/></View>
+                <BurstPaperCard card={card} height={layout.cardHeight} fontScale={dimensions.fontScale} characters={layout.characters} scrollPosition={scrollPosition} setScrollPosition={setScrollPosition}/>
               </BurstSwipe>
               </View>
               <View style={s.forget}>
@@ -499,6 +479,47 @@ export function BurstsScreen({ userId }: { userId: string }) {
       </Body>
     </Page>
   );
+}
+type BurstScrollPosition={id:string;y:number}|null;
+function BurstPaperCard({card,height,fontScale,characters,scrollPosition=null,setScrollPosition=()=>{}}:{card:BurstCard;height:number;fontScale:number;characters:number;scrollPosition?:BurstScrollPosition;setScrollPosition?:(position:BurstScrollPosition)=>void}) {
+ const Paper=fontScale>1.5?ScrollView:View;
+ const quote=card.quote.length>characters&&card.short_quote?card.short_quote:card.quote;
+ const date=card.captured_at?new Date(card.captured_at).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'Original date unknown';
+ return (<View style={{height:height,backgroundColor:colors.paper,borderRadius:28,overflow:'hidden'}}>
+<Paper style={{flex:1}} {...(fontScale>1.5?{nestedScrollEnabled:true,contentOffset:scrollPosition?.id===card.id?{x:0,y:scrollPosition.y}:undefined,onScrollEndDrag:(event:import('react-native').NativeSyntheticEvent<import('react-native').NativeScrollEvent>)=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y}),contentContainerStyle:{padding:16,gap:8}}:{style:[s.paper,{flex:1}]})}>
+  <Text style={s.context} numberOfLines={2}>
+    {date}
+    {card.source ? " · " + card.source : ""}
+  </Text>
+  <PencilLine/>
+  {fontScale>1.5?<Text style={s.quote}>{quote}</Text>:<ScrollView
+    key={card.excerpt_id}
+    contentOffset={scrollPosition?.id === card.id ? {x:0,y:scrollPosition.y} : undefined}
+    onScrollEndDrag={event=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y})}
+    onMomentumScrollEnd={event=>setScrollPosition({id:card.id,y:event.nativeEvent.contentOffset.y})}
+    nestedScrollEnabled
+    showsVerticalScrollIndicator
+    contentContainerStyle={{ paddingVertical: 4 }}
+    style={s.passage}
+  >
+    <Text style={s.quote}>{quote}</Text>
+  </ScrollView>}
+  <PencilLine/>
+  <View style={s.cardFooter}>
+    <Text style={s.secondary} numberOfLines={2}>
+      {card.title}
+    </Text>
+    {card.media
+      ? (
+        <Text style={s.context}>
+          {card.media === "photo"
+            ? "Photo attached"
+            : "Audio attached"}
+        </Text>
+      )
+      : null}
+  </View>
+</Paper><SketchOutline radius={28}/></View>);
 }
 function StatePaper({height,children}:{height:number;children:import('react').ReactNode}) {
  return <SketchBox style={{height}} radius={28}><ScrollView nestedScrollEnabled contentContainerStyle={{padding:16,gap:8}}>{children}</ScrollView></SketchBox>;

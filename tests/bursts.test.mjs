@@ -41,3 +41,12 @@ test('tray read preserves changed-source placeholders and rejects stale text; cl
  payload.items[0].quote='Stale quotation';await assert.rejects(()=>repo.saved());
  payload={updated:true,action_id:id};assert.equal((await repo.state({command:'clear',actionId:id,targetId:id})).updated,true);
 });
+test('upcoming cards are bounded, literal, distinct sources and never cross a ten-card pause',()=>{
+ const next={...card,id:'22222222-2222-4222-8222-222222222222',note_id:'22222222-2222-4222-8222-222222222222'};
+ assert.equal(parseBursts({...snapshot(),upcoming:[next]}).upcoming[0].id,next.id);
+ for(const upcoming of [[next,next],[card],[{...next,short_quote:'Invented words'}],[{...next,source:{}}],[next,next,next]])assert.throws(()=>parseBursts({...snapshot(),upcoming}));
+ assert.throws(()=>parseBursts({...snapshot(),position:10,upcoming:[next]}));
+ assert.throws(()=>parseBursts({...snapshot(),status:'paused',card:null,upcoming:[next]}));
+ assert.deepEqual(parseBursts({...snapshot(),position:10,upcoming:[]}).upcoming,[]);
+ assert.equal(parseBursts(snapshot()).upcoming,undefined); // older server compatibility
+});

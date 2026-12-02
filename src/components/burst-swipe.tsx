@@ -26,7 +26,11 @@ export function BurstSwipe({
   disabled = false,
   tile = false,
   label,
+  underlay,
+  rear,
 }: {
+  underlay?: import("react").ReactNode;
+  rear?: import("react").ReactNode;
   identity: string;
   width: number;
   onOpen: () => void;
@@ -62,7 +66,7 @@ export function BurstSwipe({
       pan.stopAnimation();
     };
   }, [pan]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     busy.current = false;
     moved.current = false;
     pan.stopAnimation();
@@ -125,6 +129,11 @@ export function BurstSwipe({
     }), [pan, complete, reset]); // callbacks read current props, not a stale card closure
   return (
     <View {...responder.panHandlers}>
+      {rear?<View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{transform:[{translateY:28},{scale:.94}]}]}>{rear}</View>:null}
+      {underlay?<Animated.View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{transform:[
+        {translateY:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:reduced?[0,0,0]:[0,14,0],extrapolate:'clamp'})},
+        {scale:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:reduced?[1,1,1]:[1,.97,1],extrapolate:'clamp'})}
+      ]}]}>{underlay}</Animated.View>:null}
       {!tile
         ? (
           <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={s.feedback}>

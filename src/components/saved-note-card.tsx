@@ -22,29 +22,29 @@ export const SavedNoteCard = memo(
     },
   ) {
     const held = useRef(false);
-    const [image, setImage] = useState<string | null>(null);
-    const [failed, setFailed] = useState(false);
+    const [preview,setPreview]=useState<{id:string;uri?:string;failed?:boolean}|null>(null);
+    const image=preview?.id===note.photo_capture_id?preview.uri:null;
+    const failed=preview?.id===note.photo_capture_id&&preview.failed;
     useEffect(() => {
       let current = true;
-      setImage(null);
-      setFailed(false);
+      setPreview(null);
       if (note.photo_capture_id) {
         void loadSavedSource(note.photo_capture_id).then((source) => {
-          if (current) setImage(source.uri);
+          if (current) setPreview({id:note.photo_capture_id!,uri:source.uri});
         }).catch(() => {
           if (current) {
-            setFailed(true);
+            setPreview({id:note.photo_capture_id!,failed:true});
           }
         });
       }
       return () => {
         current = false;
       };
-    }, [note.photo_capture_id, note.updated_at]);
+    }, [note.id, note.photo_capture_id, note.updated_at]);
     const presentation = notePresentation(note);
     const { prose, checks } = cardText(note.content);
     const title = presentation.title;
-    const budget=noteCardPreview({title:!!title,photo:!!note.photo_capture_id&&!wide,audio:note.has_audio,checks:searching?0:checks.length,wide});
+    const budget=noteCardPreview({title:!!title,photo:note.has_photo&&!wide,audio:note.has_audio,checks:searching?0:checks.length,wide});
     const accessibleName = title || (searching ? note.preview : note.content).trim().slice(0, 100) || (note.has_photo ? 'Note with a photo' : note.has_audio ? 'Note with a recording' : 'Note');
     return (
       <View style={[s.card,wide&&s.listCard,selected&&{backgroundColor:colors.soft}]}>{wide?<View style={{position:"absolute",bottom:0,left:0,right:0}}><PencilLine/></View>:<SketchOutline radius={25}/>}
@@ -60,7 +60,7 @@ export const SavedNoteCard = memo(
           onPress={() => { if (!held.current) { if (selecting) onSelect(note); else onOpen(note.id); } }}
           style={({ pressed }) => pressed && design.pressed}
         >
-          {note.photo_capture_id && !failed && !wide
+          {note.has_photo && !failed && !wide
             ? (
               <View style={s.photo}>
                 {image
@@ -71,7 +71,7 @@ export const SavedNoteCard = memo(
                       resizeMode="cover"
                       resizeMethod="resize"
                       accessibilityLabel="Private photo attached to this note"
-                      onError={() => setFailed(true)}
+                      onError={() => setPreview({id:note.photo_capture_id!,failed:true})}
                     />
                   )
                   : <Icon name="image" size={28} color={colors.muted} />}
@@ -116,19 +116,11 @@ export const SavedNoteCard = memo(
               : null}
             {note.has_audio
               ? (
-                <View style={s.audio}>
+                <View style={s.audio} accessible accessibilityLabel="Recording attached">
                   <Icon name="mic" size={14} color={colors.green} />
-                  <Text style={s.badgeText}>Recording attached</Text>
                 </View>
               )
               : null}
-            <Text style={[s.date,wide&&{display:"none"}]}>
-              {new Date(note.updated_at).toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </Text>
           </View>
         </Pressable>
         {selecting ? <View pointerEvents="none" style={[s.menu, { backgroundColor: selected ? colors.green : colors.white, borderWidth: 1, borderColor: colors.green, borderRadius: 16, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }]}>
@@ -191,8 +183,6 @@ const s = StyleSheet.create({
     gap: 6,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 9,
-    backgroundColor: colors.soft,
   },
   check: { flexDirection: "row", gap: 7, alignItems: "center" },
   circle: {
