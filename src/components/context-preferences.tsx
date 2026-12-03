@@ -2,10 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { getContextPreference, resumePendingContexts, setContextPreference } from '../lib/context';
-import { TextAction, noteStyles } from './note-ui';
+import { TextAction, useNoteStyles } from './note-ui';
 import { Action, Message, errorMessage } from './ui';
 
 export function ContextPreferences({ userId, expandedInitially=false }: { userId: string; expandedInitially?:boolean }) {
+  const noteStyles = useNoteStyles();
+
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [expanded, setExpanded] = useState(expandedInitially);

@@ -2,12 +2,15 @@ import { openURL } from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { EMPTY_SOURCE, getNoteSource, saveNoteSource, SOURCE_TYPES, suggestSource, validateSource, type NoteSource, type SourceValues } from '../lib/sources';
-import { Action, errorMessage, Message, styles } from './ui';
-import { Confirmation, noteStyles, TextAction } from './note-ui';
+import { Action, errorMessage, Message, useUIStyles } from './ui';
+import { Confirmation, useNoteStyles, TextAction } from './note-ui';
 const labels = { book: 'Book', article: 'Article / website', conversation: 'Conversation', project: 'Project', other: 'Other' };
 export function NoteSourcePanel({ userId, noteId, content, disabled, onDirty, onSaved, onBusy }: {
   userId: string; noteId: string; content: string; disabled: boolean; onDirty: (dirty: boolean) => void; onSaved: () => void; onBusy: (busy: boolean) => void;
 }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+
   const [row, setRow] = useState<NoteSource | null>(null);
   const [draft, setDraft] = useState<SourceValues>({ ...EMPTY_SOURCE, source_type: 'book' });
   const [editing, setEditing] = useState(false);

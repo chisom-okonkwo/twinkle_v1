@@ -1,11 +1,14 @@
+import { useAppearance } from '../../components/design/appearance';
 import { Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { AppBottomNav } from '../../components/app-chrome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, TAB_HEIGHT } from '../../components/design/tokens';
+import { TAB_HEIGHT } from '../../components/design/tokens';
 
 export default function MainTabs() {
+  const { colors } = useAppearance();
+
   const insets=useSafeAreaInsets();
   const [reduced, setReduced] = useState(true);
   useEffect(() => {

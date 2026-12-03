@@ -1,3 +1,4 @@
+import { useAppearance } from './design/appearance';
 import { AudioModule, RecordingPresets, setAudioModeAsync, setIsAudioActiveAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { openSettings } from 'expo-linking';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
@@ -8,13 +9,15 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Image, Pressable, Platform, Text, TextInput, View } from 'react-native';
 import { type CaptureAsset, type CaptureDraft, type CaptureKind, type CaptureRecord, discardDraft, downloadSource, localAsset, MAX_RECORDING_SECONDS, processCapture, prepareCapture, removeLocalAsset, sourceUrl, stageCapture, unfinishedCaptures } from '../lib/captures';
-import { Confirmation, noteStyles, TextAction } from './note-ui';
-import { Action, errorMessage, Message, styles } from './ui';
+import { Confirmation, useNoteStyles, TextAction } from './note-ui';
+import { Action, errorMessage, Message, useUIStyles } from './ui';
 import { SketchOutline } from './design/sketch';
-import { fonts } from './design/tokens';
-import { colors, IconButton } from './design/primitives';
+
+import { IconButton } from './design/primitives';
 
 export function AudioPreview({ uri, onRetry }: { uri: string; onRetry: () => void }) {
+  const { colors, fonts } = useAppearance();
+
   const player = useAudioPlayer(uri, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +49,7 @@ export function AudioPreview({ uri, onRetry }: { uri: string; onRetry: () => voi
   </View>;
 }
 export function SourcePreview({ kind, uri, thumbnail=false, fullSize=false, onOpenImage }: { kind: string; uri: string; thumbnail?:boolean; fullSize?:boolean; onOpenImage?:(uri:string)=>void }) {
+  const {pencil,colors}=useAppearance();
   const remote = /^https:\/\//.test(uri);
   const [cached, setCached] = useState<CaptureAsset | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +68,10 @@ export function SourcePreview({ kind, uri, thumbnail=false, fullSize=false, onOp
   }, [kind, uri, remote, retry,thumbnail]);
   const source = remote ? cached?.uri : uri;
   if (error) return <><Message text={error} error /><TextAction title="Retry source preview" onPress={retryPreview} /></>;
-  if (!source) return <ActivityIndicator accessibilityLabel="Downloading private source" color="#465a39" />;
+  if (!source) return <ActivityIndicator accessibilityLabel="Downloading private source" color={pencil?colors.ink:"#465a39"} />;
   if(kind!=='image')return <AudioPreview key={`${source}-${retry}`} uri={source} onRetry={retryPreview}/>;
-  const image=<Image key={`${source}-${retry}`} source={{uri:source}} onError={()=>setError('The photo could not be displayed. Reload the source and try again.')} accessibilityLabel="Source photograph" resizeMethod="resize" resizeMode={thumbnail?'cover':'contain'} style={thumbnail?{width:'100%',height:'100%',borderRadius:12}:{width:'100%',height:fullSize?'100%':240,borderRadius:12}}/>;
-  return thumbnail?<Pressable accessibilityRole="button" accessibilityLabel="Open full photo" onPress={()=>onOpenImage?.(source)} style={{width:'100%',height:'100%'}}>{image}</Pressable>:image;
+  const image=<Image key={`${source}-${retry}`} source={{uri:source}} onError={()=>setError('The photo could not be displayed. Reload the source and try again.')} accessibilityLabel="Source photograph" resizeMethod="resize" resizeMode={thumbnail?'cover':'contain'} style={thumbnail?{width:'100%',height:'100%',borderRadius:pencil?3:12}:{width:'100%',height:fullSize?'100%':240,borderRadius:12}}/>;
+  return thumbnail?<Pressable accessibilityRole="button" accessibilityLabel="Open full photo" onPress={()=>onOpenImage?.(source)} style={{width:'100%',height:'100%'}}>{image}{pencil?<SketchOutline radius={3}/>:null}</Pressable>:image;
 }
 
 export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled = false, excludedIds = [], request }: {
@@ -75,6 +79,10 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
   onAdd: (draft: CaptureDraft) => void; onBusy: (busy: boolean) => void; excludedIds?: string[];
   request?: { id: number; kind: 'camera' | 'library' | 'audio' } | null;
 }) {
+  const {pencil,colors}=useAppearance();
+  const noteStyles = useNoteStyles();
+  const styles = useUIStyles();
+
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -243,7 +251,7 @@ export function CapturePanel({ userId, draft, onDraft, onAdd, onBusy, disabled =
       {processing ? <TextAction title="Stop waiting" onPress={() => cancel.current?.abort()} /> : null}
       <TextAction title="Discard source" destructive disabled={busy || disabled} onPress={() => setConfirmDiscard(true)} />
     </View>}
-    {busy ? <ActivityIndicator accessibilityLabel={phase ?? 'Preparing capture'} color="#465a39" /> : null}
+    {busy ? <ActivityIndicator accessibilityLabel={phase ?? 'Preparing capture'} color={pencil?colors.ink:"#465a39"} /> : null}
     <Message text={error} error />
     {request?.kind === 'audio' && micIssue?.needsSettings ? <TextAction title="Open microphone settings" disabled={busy || disabled} onPress={() => void openSettings().catch(() => setError('Settings could not be opened. Open the app’s permissions from Android or iOS Settings.'))} /> : null}
     <Confirmation visible={confirmDiscard} title="Discard this source?" description="The source file will be removed. Any text already in the editor will stay."

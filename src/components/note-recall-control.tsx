@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { recallRepository } from '../lib/recall';
 import { Message, errorMessage } from './ui';
-import { TextAction, noteStyles } from './note-ui';
+import { TextAction, useNoteStyles } from './note-ui';
 export function NoteRecallControl({
   userId,
   noteId,
@@ -12,6 +12,8 @@ export function NoteRecallControl({
   noteId: string;
   disabled: boolean;
 }) {
+  const noteStyles = useNoteStyles();
+
   const [excluded, setExcluded] = useState<boolean | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(null),

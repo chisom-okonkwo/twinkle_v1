@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Text } from 'react-native';
-import { Screen, Action, Message, errorMessage, styles } from '../components/ui';
+import { Screen, Action, Message, errorMessage, useUIStyles } from '../components/ui';
 import { TextAction } from '../components/note-ui';
 import { recallRepository, type Flashback } from '../lib/recall';
 import { useAuth } from '../providers/auth-provider';
 export default function FlashbackRoute() {
+  const styles = useUIStyles();
+
   const { session } = useAuth();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [item, setItem] = useState<Flashback | null>(null),

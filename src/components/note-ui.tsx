@@ -1,16 +1,20 @@
+import { createThemedStyles } from './design/appearance';
 import { memo } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { importProvenance } from '../lib/import-provenance';
 import { notePresentation } from '../lib/note-title';
 import type { Note } from '../lib/notes';
-import { Action, styles } from './ui';
+import { Action, useUIStyles } from './ui';
 import { SketchOutline } from './design/sketch';
-import { fonts, colors } from './design/tokens';
+
 
 export function TextAction({ title, onPress, disabled, destructive = false }: {
   title: string; onPress: () => void; disabled?: boolean; destructive?: boolean;
 }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+
   return <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
     accessibilityState={{ disabled: Boolean(disabled) }}
     style={({ pressed }) => [noteStyles.textAction, (disabled || pressed) && styles.dim]}>
@@ -22,6 +26,9 @@ export function Confirmation({ visible, title, description, confirmLabel, cancel
   visible: boolean; title: string; description: string; confirmLabel: string; cancelLabel?: string;
   onConfirm: () => void; onCancel: () => void;
 }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+
   return <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
     <View style={noteStyles.backdrop}>
       <View accessibilityViewIsModal style={noteStyles.dialog}><SketchOutline radius={24}/>
@@ -35,6 +42,8 @@ export function Confirmation({ visible, title, description, confirmLabel, cancel
 }
 
 export const NoteCard = memo(function NoteCard({ note, onOpen }: { note: Note; onOpen: (id: string) => void }) {
+  const noteStyles = useNoteStyles();
+
   const imported = importProvenance(note.import_metadata);
   const { title, preview } = notePresentation(note);
   return <Pressable onPress={() => onOpen(note.id)} accessibilityRole="button"
@@ -50,7 +59,7 @@ export function formatNoteDate(value: string) {
   return new Date(value).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-export const noteStyles = StyleSheet.create({
+export const useNoteStyles = createThemedStyles(({ colors, fonts }) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.soft },
   container: { flex: 1, width: '100%', maxWidth: 680, alignSelf: 'center' },
   toolbar: { paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
@@ -77,4 +86,4 @@ export const noteStyles = StyleSheet.create({
   editorMeta: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.boundary },
   backdrop: { flex: 1, backgroundColor: 'rgba(32, 27, 45, 0.35)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   dialog: { backgroundColor: colors.soft, width: '100%', maxWidth: 400, padding: 24, borderRadius: 20, gap: 18 },
-});
+}));

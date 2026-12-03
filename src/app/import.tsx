@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { requireOptionalNativeModule } from 'expo';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
-import { Action, errorMessage, Message, Screen, styles } from '../components/ui';
+import { Action, errorMessage, Message, Screen, useUIStyles } from '../components/ui';
 import { TextAction } from '../components/note-ui';
 import { useAuth } from '../providers/auth-provider';
 import { reviewImportFiles, runImport, type ImportItem } from '../lib/import-contract';
@@ -13,6 +13,8 @@ export default function ImportRoute() {
   return session ? <ImportNotes key={session.user.id} /> : null;
 }
 function ImportNotes() {
+  const styles = useUIStyles();
+
   const [items, setItems] = useState<ImportItem[]>([]);
   const [busy, setBusy] = useState<'reading' | 'importing' | null>(null);
   const [reviewed, setReviewed] = useState(false);

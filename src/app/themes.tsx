@@ -1,4 +1,5 @@
-import { colors } from '../components/design/tokens';
+import { useAppearance } from '../components/design/appearance';
+
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -12,10 +13,10 @@ import {
   Action,
   Message,
   Screen,
-  styles,
+  useUIStyles,
   errorMessage,
 } from "../components/ui";
-import { formatNoteDate, noteStyles, TextAction } from "../components/note-ui";
+import { formatNoteDate, useNoteStyles, TextAction } from "../components/note-ui";
 import {
   changeTheme,
   readThemes,
@@ -36,6 +37,10 @@ export default function ThemesRoute() {
   ) : null;
 }
 function Themes({ userId }: { userId: string }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+  const { colors } = useAppearance();
+
   const [period, setPeriod] = useState<ThemePeriod>("all");
   const [snapshot, setSnapshot] = useState<ThemeSnapshot | null>(null);
   const [loading, setLoading] = useState(true),
@@ -326,6 +331,9 @@ function ThemeCard({
     dismissed?: boolean;
   }) => Promise<void>;
 }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+
   const [open, setOpen] = useState(false),
     [editing, setEditing] = useState(false),
     [label, setLabel] = useState(theme.label),
@@ -449,6 +457,10 @@ function ThemeCard({
   );
 }
 function ThemeNotes({ id, period }: { id: string; period: ThemePeriod }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+  const { colors } = useAppearance();
+
   const [notes, setNotes] = useState<ThemeMember[]>([]),
     [more, setMore] = useState(false),
     [loading, setLoading] = useState(true),

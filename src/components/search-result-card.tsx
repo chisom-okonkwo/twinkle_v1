@@ -1,11 +1,13 @@
 import { memo } from 'react';
 import { Pressable, Text } from 'react-native';
 import type { SearchResult } from '../lib/search';
-import { formatNoteDate, noteStyles } from './note-ui';
+import { formatNoteDate, useNoteStyles } from './note-ui';
 
 export const SearchResultCard = memo(function SearchResultCard({ note, onOpen }: {
   note: SearchResult; onOpen: (id: string) => void;
 }) {
+  const noteStyles = useNoteStyles();
+
   return <Pressable onPress={() => onOpen(note.id)} accessibilityRole="button"
     accessibilityLabel={`Open note: ${note.title.slice(0, 100)}`}
     style={({ pressed }) => [noteStyles.card, pressed && noteStyles.cardPressed]}>

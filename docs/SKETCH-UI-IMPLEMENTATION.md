@@ -1,5 +1,9 @@
 # Sketch UI implementation
 
+## Optional Pencil appearance — December 2–3, 2026
+
+The current appearance remains available and is still the default. Settings → Appearance now offers **Pencil (preview)**, implemented from the separately approved screenshot-based plan. See [PENCIL-APPEARANCE.md](PENCIL-APPEARANCE.md) for the runtime theme architecture, source references, renderer/fonts, native build link, verification record and user-confirmed Android review. This extends the presentation of existing screens and does not supersede the functional rules recorded below.
+
 Implemented from the Excalidraw board linked in `TWINKLE-SKETCH-UI-PLAN.md`, with the V1/Phase 2 references and feature guides. No Scenario Spec or `PROGRESS.md` was found. This document records implementation and verification; the plan is the visual reference, not proof that native review has happened.
 
 ## Stages and route mapping

@@ -1,3 +1,4 @@
+import { createThemedStyles, useAppearance } from './design/appearance';
 import {
   type PropsWithChildren,
   useCallback,
@@ -16,7 +17,7 @@ import {
   View,
 } from "react-native";
 import { burstSwipe, isHorizontalDrag, positiveBurstWidth } from "../lib/burst-gesture";
-import { colors, fonts } from "./design/tokens";
+
 export function BurstSwipe({
   children,
   identity,
@@ -39,6 +40,10 @@ export function BurstSwipe({
   tile?: boolean;
   label: string;
 } & PropsWithChildren) {
+  const s = useStyles();
+
+  const {pencil}=useAppearance();
+  const fan=pencil&&!tile;
   const safeWidth=positiveBurstWidth(width);
   const [pan] = useState(() => new Animated.Value(0));
   const busy = useRef(false), moved = useRef(false), mounted = useRef(true);
@@ -129,10 +134,12 @@ export function BurstSwipe({
     }), [pan, complete, reset]); // callbacks read current props, not a stale card closure
   return (
     <View {...responder.panHandlers}>
-      {rear?<View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{transform:[{translateY:28},{scale:.94}]}]}>{rear}</View>:null}
+      {rear?<View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{transform:fan?[{translateX:-9},{translateY:-5},{rotate:'-6deg'}]:[{translateY:28},{scale:.94}]}]}>{rear}</View>:null}
       {underlay?<Animated.View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{transform:[
-        {translateY:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:reduced?[0,0,0]:[0,14,0],extrapolate:'clamp'})},
-        {scale:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:reduced?[1,1,1]:[1,.97,1],extrapolate:'clamp'})}
+        {translateY:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:reduced?(fan?[-5,-5,-5]:[0,0,0]):[0,fan?-5:14,0],extrapolate:'clamp'})},
+        {scale:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:reduced||fan?[1,1,1]:[1,.97,1],extrapolate:'clamp'})}
+        ,{rotate:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:fan?(reduced?['6deg','6deg','6deg']:['0deg','6deg','0deg']):['0deg','0deg','0deg'],extrapolate:'clamp'})},
+        {translateX:pan.interpolate({inputRange:[-safeWidth,0,safeWidth],outputRange:fan?[0,9,0]:[0,0,0],extrapolate:'clamp'})}
       ]}]}>{underlay}</Animated.View>:null}
       {!tile
         ? (
@@ -221,7 +228,7 @@ export function BurstSwipe({
     </View>
   );
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors, fonts }) => StyleSheet.create({
   feedback: { position: "absolute", top: -24, alignSelf: "center" },
   label: { fontFamily: fonts.medium, fontSize: 12, color: colors.green },
-});
+}));

@@ -1,12 +1,17 @@
+import { createThemedStyles, useAppearance } from '../../components/design/appearance';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/design/icons';
-import { AudioBlock, AutoGrowingInput, colors, design, IconButton, Page, Photo, Sheet, SheetRow } from '../../components/design/primitives';
+import { AudioBlock, AutoGrowingInput, useDesign, IconButton, Page, Photo, Sheet, SheetRow } from '../../components/design/primitives';
 import { designDate, useDesignNotes, type DesignNote } from '../../providers/design-notes-provider';
 
 export default function DesignEditor() {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const { id, mode, date } = useLocalSearchParams<{ id?: string; mode?: string; date?: string }>();
   const { notes, save, remove, duplicate, makeId } = useDesignNotes();
   const original = notes.find(note => note.id === id);
@@ -68,7 +73,7 @@ export default function DesignEditor() {
     </Sheet>
   </Page>;
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 22 },
   softButton: { backgroundColor: colors.canvas },
   editorBrand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -102,4 +107,4 @@ const s = StyleSheet.create({
   formatRow: { flexDirection: 'row', gap: 10, marginBottom: 15 },
   formatButton: { width: 60, height: 50, borderRadius: 12, backgroundColor: colors.canvas, alignItems: 'center', justifyContent: 'center' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
-});
+}));

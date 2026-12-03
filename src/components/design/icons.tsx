@@ -1,3 +1,4 @@
+import { useAppearance } from './appearance';
 import { Image } from 'react-native';
 
 const icons = {
@@ -39,8 +40,9 @@ const icons = {
   quote: require('../../../assets/sketch/icons/text_icon.png'),
 };
 export type IconName = keyof typeof icons;
-export function Icon({ name, size = 22, color = '#292722' }: { name: IconName; size?: number; color?: string }) {
-  return <Image source={icons[name]} style={{ width: size, height: size, tintColor: color }} resizeMode="contain" accessible={false} />;
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
+  const {colors}=useAppearance();
+  return <Image source={icons[name]} style={{ width: size, height: size, tintColor: color ?? colors.ink }} resizeMode="contain" accessible={false} />;
 }
 
 export const tabArtwork = {
@@ -52,4 +54,11 @@ export const captureArtwork = {
  scan: require('../../../assets/sketch/icons/scan_button.png'),
  speak: require('../../../assets/sketch/icons/speak_button.png'),
  write: require('../../../assets/sketch/icons/write_button.png'),
+};
+
+// Original supplied artwork retains its white paper for the optional appearance.
+export const pencilCaptureArtwork = {
+ scan:require('../../../assets/pencil/scan_button.png'),
+ speak:require('../../../assets/pencil/speak_button.png'),
+ write:require('../../../assets/pencil/write_button.png'),
 };

@@ -1,3 +1,4 @@
+import { useAppearance } from './design/appearance';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Text, View } from 'react-native';
 import type { NoteAttachment } from '../lib/attachments-repository';
@@ -8,11 +9,13 @@ import { TextAction } from './note-ui';
 import { Message } from './ui';
 import { IconButton, Page } from './design/primitives';
 import { SketchBox } from './design/sketch';
-import { colors, fonts } from './design/tokens';
+
 
 export function NoteAttachmentsPanel({saved,added,removed,disabled,onToggleRemove,onRemoveDraft}:{
  saved:NoteAttachment[];added:CaptureDraft[];removed:string[];disabled:boolean;onToggleRemove:(id:string)=>void;onRemoveDraft:(id:string)=>void;
 }) {
+  const { colors } = useAppearance();
+
  const [audio,setAudio]=useState<string|null>(null),[full,setFull]=useState<string|null>(null);
  const groups=attachmentPresentation(saved,added,removed);
  const remove=(item:AttachmentDisplay)=>item.saved?onToggleRemove(item.id):onRemoveDraft(item.id);
@@ -34,6 +37,8 @@ export function NoteAttachmentsPanel({saved,added,removed,disabled,onToggleRemov
  </View>;
 }
 function Attachment({item,active,onActivate,onOpenImage,index}:{item:AttachmentDisplay;active:boolean;onActivate:()=>void;onOpenImage:(uri:string)=>void;index:number}) {
+  const { colors, fonts } = useAppearance();
+
  const [uri,setUri]=useState(item.uri??null),[error,setError]=useState<string|null>(null),[retry,setRetry]=useState(0);
  useEffect(()=>{
    if(item.uri||!active)return;

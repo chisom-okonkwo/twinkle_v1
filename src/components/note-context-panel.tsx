@@ -1,16 +1,21 @@
-import { colors } from './design/tokens';
+import { useAppearance } from './design/appearance';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Text, TextInput, View } from 'react-native';
 import { CONTEXT_FIELDS, type GeneratedContext, validateContextAnalysis } from '../../supabase/functions/_shared/context-contract';
 import { contextHash, getContextPreference, getNoteContext, requestContext, saveUserContext, startSavedContext, type NoteContext } from '../lib/context';
 import type { Note } from '../lib/notes';
-import { Action, Message, errorMessage, styles } from './ui';
-import { Confirmation, TextAction, noteStyles } from './note-ui';
+import { Action, Message, errorMessage, useUIStyles } from './ui';
+import { Confirmation, TextAction, useNoteStyles } from './note-ui';
 
 const labels = { topics: 'Topics', details: 'Details', intentions: 'Intentions', concerns: 'Concerns', open_questions: 'Open questions', emotions: 'Expressed feelings' };
 export function NoteContextPanel({ userId, note, noteDirty, disabled, onDirty, onSaved, visible = true, automatic = true }: {
   userId: string; note: Note; noteDirty: boolean; disabled: boolean; onDirty: (dirty: boolean) => void; onSaved?: () => void; visible?: boolean; automatic?: boolean;
 }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+  const { colors } = useAppearance();
+
   const [data, setData] = useState<{ row: NoteContext; enabled: boolean; hash: string; version: string; checkedAt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

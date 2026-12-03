@@ -1,3 +1,4 @@
+import { createThemedStyles, useAppearance } from './design/appearance';
 import { memo, useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { NoteSummary } from "../lib/collection";
@@ -5,10 +6,10 @@ import { cardText } from "../lib/collection-repository";
 import { loadSavedSource } from "../lib/captures";
 import { notePresentation } from "../lib/note-title";
 import { Icon } from "./design/icons";
-import { colors, design } from "./design/primitives";
+import { useDesign } from "./design/primitives";
 import { SketchOutline, PencilLine } from "./design/sketch";
 import { noteCardPreview } from "../lib/note-card-layout";
-import { fonts } from "./design/tokens";
+
 export const SavedNoteCard = memo(
   function SavedNoteCard(
     { note, onOpen, onSelect, selecting = false, selected = false, wide = false, searching = false }: {
@@ -21,6 +22,10 @@ export const SavedNoteCard = memo(
       searching?: boolean;
     },
   ) {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors, pencil } = useAppearance();
+
     const held = useRef(false);
     const [preview,setPreview]=useState<{id:string;uri?:string;failed?:boolean}|null>(null);
     const image=preview?.id===note.photo_capture_id?preview.uri:null;
@@ -47,7 +52,7 @@ export const SavedNoteCard = memo(
     const budget=noteCardPreview({title:!!title,photo:note.has_photo&&!wide,audio:note.has_audio,checks:searching?0:checks.length,wide});
     const accessibleName = title || (searching ? note.preview : note.content).trim().slice(0, 100) || (note.has_photo ? 'Note with a photo' : note.has_audio ? 'Note with a recording' : 'Note');
     return (
-      <View style={[s.card,wide&&s.listCard,selected&&{backgroundColor:colors.soft}]}>{wide?<View style={{position:"absolute",bottom:0,left:0,right:0}}><PencilLine/></View>:<SketchOutline radius={25}/>}
+      <View style={[s.card,wide&&s.listCard,selected&&{backgroundColor:pencil?colors.white:colors.soft}]}>{wide?<View style={{position:"absolute",bottom:0,left:0,right:0}}><PencilLine/></View>:<SketchOutline radius={25} color={pencil&&selected?"#7D858A":colors.ink}/>}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${selecting ? 'Select note' : 'Open note'}: ${accessibleName.slice(0, 100)}`}
@@ -79,7 +84,7 @@ export const SavedNoteCard = memo(
             )
             : null}
           <View style={[s.content,wide&&{paddingHorizontal:8,paddingVertical:12,gap:4}]}>
-            {title ? <Text style={[s.title,wide&&{fontSize:20,lineHeight:26}]} numberOfLines={budget.titleLines || 1}>{title}</Text> : null}
+            {title ? <Text style={[s.title,wide&&{fontSize:pencil?17:20,lineHeight:pencil?23:26}]} numberOfLines={budget.titleLines || 1}>{title}</Text> : null}
             {searching
               ? (
                 <Text style={s.body} numberOfLines={budget.bodyLines}>
@@ -123,20 +128,20 @@ export const SavedNoteCard = memo(
               : null}
           </View>
         </Pressable>
-        {selecting ? <View pointerEvents="none" style={[s.menu, { backgroundColor: selected ? colors.green : colors.white, borderWidth: 1, borderColor: colors.green, borderRadius: 16, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }]}>
+        {selecting && !pencil ? <View pointerEvents="none" style={[s.menu, { backgroundColor: selected ? colors.green : colors.white, borderWidth: 1, borderColor: colors.green, borderRadius: 16, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }]}>
           {selected ? <Icon name="check" size={17} color={colors.white} /> : null}
         </View> : null}
       </View>
     );
   },
 );
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors, fonts, pencil }) => StyleSheet.create({
   card: {
     borderWidth: 0,
-    borderRadius: 25,
+    borderRadius: pencil?38:25,
     backgroundColor: colors.white,
     overflow: "hidden",
-    marginBottom: 12,
+    marginBottom: 6,
   },
   listCard:{backgroundColor:"transparent",borderRadius:0},
   photo: {
@@ -149,18 +154,18 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  content: { padding: 16, gap: 8 },
+  content: { padding: 16, gap: 5 },
   title: {
     color: colors.ink,
-    fontFamily: fonts.semibold,
-    fontSize: 22,
-    lineHeight: 29,
+    fontFamily: fonts.display,
+    fontSize: 17,
+    lineHeight: 24,
   },
   body: {
     fontFamily: fonts.sans,
-    color: colors.muted,
-    fontSize: 16,
-    lineHeight: 23,
+    color: pencil?colors.ink:colors.muted,
+    fontSize: 13,
+    lineHeight: 20,
   },
   date: {
     fontFamily: fonts.sans,
@@ -189,7 +194,7 @@ const s = StyleSheet.create({
     width: 13,
     height: 13,
     borderRadius: 7,
-    borderColor: "#a9afa5",
+    borderColor: pencil?colors.faint:"#a9afa5",
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -202,4 +207,4 @@ const s = StyleSheet.create({
     lineHeight: 23,
     color: colors.muted,
   },
-});
+}));

@@ -1,11 +1,16 @@
-import { colors } from './design/tokens';
+import { useAppearance } from './design/appearance';
+
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, router } from 'expo-router';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
-import { Message, errorMessage, styles } from './ui';
-import { TextAction, noteStyles } from './note-ui';
+import { Message, errorMessage, useUIStyles } from './ui';
+import { TextAction, useNoteStyles } from './note-ui';
 import { refreshFlashback, recallRepository, type Flashback } from '../lib/recall';
 export function FlashbackCard({ userId, showPreferences = true }: { userId: string; showPreferences?: boolean }) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+  const { colors } = useAppearance();
+
   const [item, setItem] = useState<Flashback | null>(null),
     [loading, setLoading] = useState(false),
     [error, setError] = useState<string | null>(null);

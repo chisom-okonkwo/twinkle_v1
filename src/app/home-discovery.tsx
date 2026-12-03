@@ -1,3 +1,4 @@
+import { createThemedStyles, useAppearance } from '../components/design/appearance';
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -9,8 +10,8 @@ import {
   View,
 } from "react-native";
 import { BackHeader } from "../components/app-chrome";
-import { colors, design, Page } from "../components/design/primitives";
-import { fonts } from "../components/design/tokens";
+import { useDesign, Page } from "../components/design/primitives";
+
 import { TextAction } from "../components/note-ui";
 import { Message } from "../components/ui";
 import {
@@ -21,6 +22,10 @@ import {
 import { useAuth } from "../providers/auth-provider";
 
 export default function HomeDiscoveryRoute() {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { session } = useAuth();
   const [item, setItem] = useState<HomeDiscovery | null>(null);
@@ -192,7 +197,7 @@ export default function HomeDiscoveryRoute() {
     </Page>
   );
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors, fonts }) => StyleSheet.create({
   content: { padding: 20, paddingBottom: 70, gap: 18 },
   title: {
     fontFamily: fonts.serif,
@@ -234,4 +239,4 @@ const s = StyleSheet.create({
     lineHeight: 26,
     color: colors.ink,
   },
-});
+}));

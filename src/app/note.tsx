@@ -1,7 +1,9 @@
-import { PencilLine } from '../components/design/sketch';
-import { colors, AutoGrowingInput, IconButton, Page, Sheet, SheetRow } from '../components/design/primitives';
+import { createThemedStyles, useAppearance } from '../components/design/appearance';
+import { AppBottomNav } from '../components/app-chrome';
+import { PencilLine, SketchOutline } from '../components/design/sketch';
+import { AutoGrowingInput, IconButton, Page, Sheet, SheetRow } from '../components/design/primitives';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts } from '../components/design/tokens';
+
 import { randomUUID } from 'expo-crypto';
 import { NoteAttachmentsPanel } from '../components/note-attachments-panel';
 import { appendCaptureText, MAX_NOTE_ATTACHMENTS, type NoteAttachment } from '../lib/attachments-repository';
@@ -16,7 +18,7 @@ import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { Confirmation, formatNoteDate, noteStyles, TextAction } from '../components/note-ui';
+import { Confirmation, formatNoteDate, useNoteStyles, TextAction } from '../components/note-ui';
 import { Action, errorMessage, Message } from '../components/ui';
 import { deleteNote, getNote, MAX_NOTE_LENGTH, NoteConflictError, listAttachments, type Note } from '../lib/notes';
 import { useAuth } from '../providers/auth-provider';
@@ -41,6 +43,10 @@ export default function NoteRoute() {
 }
 
 function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: string; initialCapture?: 'camera' | 'audio' }) {
+  const noteStyles = useNoteStyles();
+  const editorStyle = useEditorStyles();
+  const { colors, pencil } = useAppearance();
+
   const insets = useSafeAreaInsets();
   const [draftCreatedAt] = useState(() => new Date().toISOString());
   const [sheet, setSheet] = useState<'options' | 'photo' | null>(null);
@@ -309,9 +315,9 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
     <KeyboardAvoidingView style={noteStyles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={editorStyle.topbar}>
         <IconButton name="back" label="Back to notes" style={{ backgroundColor: colors.white }} onPress={back} disabled={Boolean(busy) || captureBusy || sourceBusy} />
-        <View style={{flex:1}}/>
+        <View style={{flex:1}}/>{pencil?<IconButton name="more" label="Note options and context" disabled={Boolean(busy)||captureBusy||sourceBusy} onPress={()=>{Keyboard.dismiss();setSheet("options");}}/>:null}
       </View>
-      {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color="#465a39" /></View>
+      {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color={pencil?colors.ink:"#465a39"} /></View>
         : loadError ? <View style={noteStyles.editorBody}>
           <Message text={loadError} error />
           {validId ? <Action title="Try again" secondary onPress={reload} /> : null}
@@ -323,7 +329,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
             style={editorStyle.title} value={title} onChangeText={setTitle} maxLength={MAX_NOTE_TITLE_LENGTH}
             onFocus={() => {pendingEmptyLeave.current=null;setWriting(true);}} onBlur={() => setWriting(false)} editable={!busy && !sourceBusy} />
           <PencilLine/>
-          <View style={editorStyle.metadata}>
+          <View style={[editorStyle.metadata,pencil&&{display:"none"}]}>
             <Text style={editorStyle.date}>{note?.capture_method === 'image' ? 'Photo' : note?.capture_method === 'audio' ? 'Audio' : 'Note'}</Text><View style={editorStyle.divider} />
             <Text style={[editorStyle.date, { flex: 1 }]}>{new Date(note?.created_at ?? draftCreatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}{imported && !imported.originalDate ? ' · Original date unknown' : ''}</Text>
             <IconButton name="more" label="Note options and context" size={19} disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); setSheet('options'); }} />
@@ -372,12 +378,13 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
             {note && !dirty && !writing && !busy && !sourceBusy ? <><ReflectionOrigin noteId={note.id} /><TextAction title="Revisit this thought" onPress={() => router.push({ pathname: '/reflect', params: { id: note.id, kind: 'note' } })} /></> : null}
           </View>
         </ScrollView>}
-      {!loading && !loadError ? <View style={[editorStyle.toolbarWrap, { paddingBottom: Math.max(insets.bottom, 14) }]}><View style={editorStyle.toolbar}>
+      {!loading && !loadError ? <View style={[editorStyle.toolbarWrap, { paddingBottom: pencil?8:Math.max(insets.bottom, 14) }]}><View style={editorStyle.toolbar}>
+        {pencil?<SketchOutline radius={9}/>:null}
         <IconButton name="image" label="Add a photo" disabled={Boolean(busy) || saving || captureBusy || sourceBusy || Boolean(draft) || captureIds.length >= MAX_NOTE_ATTACHMENTS} onPress={() => { Keyboard.dismiss(); setSheet('photo'); }} />
         <IconButton name="mic" label="Record audio" style={captureRequest?.kind === 'audio' ? { backgroundColor: colors.accent } : undefined} disabled={Boolean(busy) || saving || captureBusy || sourceBusy || Boolean(draft) || captureIds.length >= MAX_NOTE_ATTACHMENTS} onPress={() => requestMedia('audio')} />
-        <IconButton name="notes" label="Note details and context" disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); detailsReveal.current = true; setDetailsOpen(value => !value); }} />
+        {!pencil?<IconButton name="notes" label="Note details and context" disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); detailsReveal.current = true; setDetailsOpen(value => !value); }} />:null}
       </View></View> : null}
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView>{pencil?<AppBottomNav active="Notes"/>:null}
     <Sheet visible={Boolean(sheet)} onClose={() => setSheet(null)} onDismiss={() => { const action = pendingSheetAction.current; pendingSheetAction.current = null; action?.(); }} title={sheet === 'photo' ? 'Add a little context' : 'Your note'}>
       {sheet === 'photo' ? <><SheetRow icon="camera" title="Take a photo" onPress={() => closeThen(() => requestMedia('camera'))} /><SheetRow icon="image" title="Choose from photos" onPress={() => closeThen(() => requestMedia('library'))} /></> : <>
         <SheetRow icon="text" title="Note details & context" onPress={() => closeThen(() => { detailsReveal.current = true; setDetailsOpen(true); })} />
@@ -393,11 +400,11 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
       confirmLabel="Discard and reload" cancelLabel="Keep editing" onCancel={() => setConfirmReload(false)} onConfirm={() => void reloadWithMediaCleanup()} />
   </Page>;
 }
-const editorStyle = StyleSheet.create({
+const useEditorStyles = createThemedStyles(({ colors, fonts, pencil }) => StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
   brand: { flexDirection: 'row', gap: 10, alignItems: 'center' }, brandText: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted },
-  content: { paddingHorizontal: 20, paddingBottom: 36, gap: 16 }, title: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 36, color: colors.ink, padding: 0, outlineWidth: 0 },
+  content: { paddingHorizontal: 20, paddingBottom: 36, gap: 8 }, title: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 32, color: colors.ink, padding: 0, outlineWidth: 0 },
   metadata: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: -6, marginBottom: 12 }, divider: { width: 1, height: 11, backgroundColor: '#d2d4cb' },
-  date: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.muted }, body: { fontFamily: fonts.sans, minHeight: 190, padding: 0, fontSize: 17, lineHeight: 25, color: colors.ink, textAlignVertical: 'top', outlineWidth: 0 },
-  toolbarWrap: { paddingTop: 12, paddingHorizontal: 22 }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'center', width: '100%', maxWidth: 370, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.boundary, borderRadius: 19, padding: 8, boxShadow: undefined },
-});
+  date: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 20, color: colors.muted }, body: { fontFamily: fonts.sans, minHeight: 190, padding: 0, fontSize: 17, lineHeight: 25, color: colors.ink, textAlignVertical: 'top', outlineWidth: 0 },
+  toolbarWrap: { paddingTop: 12, paddingHorizontal: 22, alignItems:pencil?'flex-end':undefined }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: pencil?'flex-end':'center', width: pencil?112:'100%', maxWidth: 370, backgroundColor: colors.white, borderWidth: pencil?0:1, borderColor: colors.boundary, borderRadius: pencil?12:19, padding: pencil?0:8, boxShadow: undefined },
+}));

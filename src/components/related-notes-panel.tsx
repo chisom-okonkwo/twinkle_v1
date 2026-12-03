@@ -4,8 +4,10 @@ import { AppState, Text, View } from 'react-native';
 import { recordResurfacedNotes, dismissRelatedNote, resurfacingEligible, readRelatedNotes, relatedStatus, requestRelatedNotes, type RelatedNote } from '../lib/related';
 import { getContextPreference } from '../lib/context';
 import { errorMessage } from './ui';
-import { formatNoteDate, noteStyles, TextAction } from './note-ui';
+import { formatNoteDate, useNoteStyles, TextAction } from './note-ui';
 export function RelatedNotesPanel({ userId, noteId, capture = false }: { userId: string; noteId: string; capture?: boolean }) {
+  const noteStyles = useNoteStyles();
+
   const [rows, setRows] = useState<RelatedNote[]>([]);
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);

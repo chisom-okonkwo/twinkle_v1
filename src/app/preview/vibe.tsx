@@ -1,11 +1,16 @@
+import { createThemedStyles, useAppearance } from '../../components/design/appearance';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../../components/design/icons';
-import { BottomNav, colors, design, IconButton, Page, Photo } from '../../components/design/primitives';
+import { BottomNav, useDesign, IconButton, Page, Photo } from '../../components/design/primitives';
 import { designDate, useDesignNotes } from '../../providers/design-notes-provider';
 
 export default function DesignVibe() {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const { notes } = useDesignNotes();
   const [index, setIndex] = useState(0);
   const candidates = notes.filter(note => Boolean(note.body));
@@ -26,7 +31,7 @@ export default function DesignVibe() {
     <BottomNav active="Vibe" />
   </Page>;
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   vibeMark: { width: 42, height: 42, borderRadius: 22, backgroundColor: '#e7edda', alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingHorizontal: 26, paddingBottom: 150 },
   intro: { paddingTop: 12, paddingBottom: 25 },
@@ -49,4 +54,4 @@ const s = StyleSheet.create({
   previewNote: { textAlign: 'center', fontSize: 10, color: colors.muted, marginTop: 31 },
   empty: { paddingVertical: 50, gap: 18, alignItems: 'center' },
   emptyButton: { backgroundColor: colors.accent, padding: 16, borderRadius: 24 },
-});
+}));

@@ -1,17 +1,21 @@
+import { AppearanceProvider, useAppearance } from '../components/design/appearance';
 import { CaptureConnectionsProvider } from '../providers/capture-connections-provider';
 import { Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { colors } from '../components/design/tokens';
+
 import { stillFonts } from '../components/design/still-fonts';
 import { ActivityIndicator, Text } from 'react-native';
 
-import { Screen, styles } from '../components/ui';
+import { Screen, useUIStyles } from '../components/ui';
 import { configurationError } from '../lib/supabase';
 import { RecallNotificationBridge } from '../components/recall-notification-bridge';
 import { AuthProvider, useAuth } from '../providers/auth-provider';
 
 function Routes() {
+  const styles = useUIStyles();
+  const { colors } = useAppearance();
+
   const { session, loading } = useAuth();
   const segments = useSegments();
   const isDesignPreview = segments[0] === 'preview';
@@ -57,9 +61,9 @@ function Routes() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(stillFonts);
   return (
-    <AuthProvider>
+    <AuthProvider><AppearanceProvider>
       <StatusBar style="dark" />
       {fontsLoaded || fontError ? <Routes /> : <Screen><ActivityIndicator accessibilityLabel="Opening your space" /></Screen>}
-    </AuthProvider>
+    </AppearanceProvider></AuthProvider>
   );
 }

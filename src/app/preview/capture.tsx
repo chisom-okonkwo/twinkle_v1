@@ -1,11 +1,16 @@
+import { createThemedStyles, useAppearance } from '../../components/design/appearance';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/design/icons';
-import { colors, design, IconButton, Page, Photo } from '../../components/design/primitives';
+import { useDesign, IconButton, Page, Photo } from '../../components/design/primitives';
 
 export default function DesignCapture() {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const audio = mode === 'audio';
   const [recording, setRecording] = useState(false);
@@ -32,7 +37,7 @@ export default function DesignCapture() {
     </View>
   </Page>;
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   softButton: { backgroundColor: colors.canvas },
   headerTitle: { fontSize: 15, fontWeight: '500', color: colors.ink },
   content: { paddingHorizontal: 28, paddingTop: 25, paddingBottom: 20, flexGrow: 1 },
@@ -59,4 +64,4 @@ const s = StyleSheet.create({
   keepText: { fontSize: 15, fontWeight: '500', color: colors.white },
   controlHint: { fontSize: 12, color: colors.muted },
   reset: { minHeight: 44, justifyContent: 'center' },
-});
+}));

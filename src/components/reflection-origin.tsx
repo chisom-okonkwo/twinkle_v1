@@ -2,8 +2,10 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { reflectionOrigin } from "../lib/reflections";
-import { noteStyles, TextAction } from "./note-ui";
+import { useNoteStyles, TextAction } from "./note-ui";
 export function ReflectionOrigin({ noteId }: { noteId: string }) {
+  const noteStyles = useNoteStyles();
+
   const [origin, setOrigin] = useState<
     Awaited<ReturnType<typeof reflectionOrigin>>
   >(null);

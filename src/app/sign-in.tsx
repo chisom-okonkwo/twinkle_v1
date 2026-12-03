@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Text, TextInput } from 'react-native';
 
-import { Action, errorMessage, Message, Screen, styles } from '../components/ui';
+import { Action, errorMessage, Message, Screen, useUIStyles } from '../components/ui';
 import { getSupabase } from '../lib/supabase';
 import { useAuth } from '../providers/auth-provider';
 
 export default function SignInScreen() {
+  const styles = useUIStyles();
+
   const { error: sessionError } = useAuth();
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState('');

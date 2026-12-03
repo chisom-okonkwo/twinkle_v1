@@ -1,10 +1,13 @@
+import { createThemedStyles } from './design/appearance';
 import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PaperTexture, SketchOutline } from './design/sketch';
-import { colors, fonts } from './design/tokens';
+
 
 export function Screen({ children }: PropsWithChildren) {
+  const styles = useUIStyles();
+
   return (
     <SafeAreaView style={styles.screen}>
       <PaperTexture/><KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -19,6 +22,8 @@ export function Screen({ children }: PropsWithChildren) {
 export function Action({ title, onPress, disabled, secondary, destructive }: {
   title: string; onPress: () => void; disabled?: boolean; secondary?: boolean; destructive?: boolean;
 }) {
+  const styles = useUIStyles();
+
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress} disabled={disabled}
@@ -29,6 +34,8 @@ export function Action({ title, onPress, disabled, secondary, destructive }: {
 }
 
 export function Message({ text, error = false }: { text: string | null; error?: boolean }) {
+  const styles = useUIStyles();
+
   return text ? <Text accessibilityLiveRegion="polite" style={[styles.message, error && styles.error]}>{text}</Text> : null;
 }
 
@@ -37,7 +44,7 @@ export function errorMessage(error: unknown) {
     ? String(error.message) : 'Something went wrong. Please try again.';
 }
 
-export const styles = StyleSheet.create({
+export const useUIStyles = createThemedStyles(({ colors, fonts }) => StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flexGrow: 1, padding: 20 },
@@ -56,4 +63,4 @@ export const styles = StyleSheet.create({
   message: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink },
   error: { color: colors.muted },
   card: { padding: 16, borderWidth: 1, borderColor: colors.boundary, borderRadius: 12, gap: 8, backgroundColor: colors.white },
-});
+}));

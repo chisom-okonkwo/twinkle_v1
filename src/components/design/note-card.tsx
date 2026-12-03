@@ -1,10 +1,15 @@
+import { createThemedStyles, useAppearance } from './appearance';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { designDate, type DesignNote } from '../../providers/design-notes-provider';
 import { Icon } from './icons';
-import { AudioBlock, colors, design, IconButton, Photo } from './primitives';
+import { useDesign, IconButton, Photo } from './primitives';
 
 export function NoteCard({ note, onMenu, wide = false }: { note: DesignNote; onMenu?: (note: DesignNote) => void; wide?: boolean }) {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   return <View style={s.card}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Open note: ${note.title || 'Untitled note'}`} onPress={() => router.push({ pathname: '/preview/editor', params: { id: note.id } })} style={({ pressed }) => pressed && design.pressed}>
       {note.photo ? <View><Photo name={note.photo} height={wide ? 180 : note.photo === 'lake' ? 150 : 128} />{note.pinned ? <View style={s.photoPin}><Icon name="pin" size={16} color="white" /></View> : null}</View> : null}
@@ -22,8 +27,8 @@ export function NoteCard({ note, onMenu, wide = false }: { note: DesignNote; onM
   </View>;
 }
 // Used in the editor as well as the card so an audio note has one visual language.
-export { AudioBlock };
-const s = StyleSheet.create({
+export { AudioBlock } from './primitives';
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   card: { borderRadius: 18, backgroundColor: colors.white, overflow: 'hidden', marginBottom: 12 },
   content: { padding: 15, gap: 9 },
   cardTop: { minHeight: 8, paddingRight: 24 },
@@ -44,4 +49,4 @@ const s = StyleSheet.create({
   completed: { textDecorationLine: 'line-through' },
   audioLabel: { backgroundColor: colors.soft, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8 },
   audioText: { fontSize: 10, color: colors.green },
-});
+}));

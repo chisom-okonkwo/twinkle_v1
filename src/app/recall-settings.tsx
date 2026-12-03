@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Switch, Text, View } from 'react-native';
-import { Screen, Action, Message, errorMessage, styles } from '../components/ui';
+import { Screen, Action, Message, errorMessage, useUIStyles } from '../components/ui';
 import { TextAction } from '../components/note-ui';
 import { defaultRecallSettings, recallRepository, type RecallSettings } from '../lib/recall';
 import { deviceTimezone, syncRecallDevice } from '../lib/recall-notifications';
@@ -17,6 +17,8 @@ export default function RecallSettingsRoute() {
   return session ? <Settings key={session.user.id} userId={session.user.id} /> : null;
 }
 function Settings({ userId }: { userId: string }) {
+  const styles = useUIStyles();
+
   const [values, setValues] = useState<RecallSettings>(defaultRecallSettings(deviceTimezone()));
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true),

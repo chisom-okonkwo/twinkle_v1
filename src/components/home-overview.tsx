@@ -1,9 +1,11 @@
+import { createThemedStyles, useAppearance } from './design/appearance';
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AppState,
   Image,
   Pressable,
+  ScrollView,
   useWindowDimensions,
   StyleSheet,
   Text,
@@ -26,11 +28,16 @@ import {
   respondHomeDiscovery,
 } from "../lib/home-discovery";
 import { accountName, AppHeader } from "./app-chrome";
-import { Icon, captureArtwork } from "./design/icons";
-import { colors, design, IconButton, Page } from "./design/primitives";
-import { fonts, TAB_HEIGHT } from "./design/tokens";
+import { Icon, captureArtwork, pencilCaptureArtwork } from "./design/icons";
+import { useDesign, IconButton, Page } from "./design/primitives";
+import { TAB_HEIGHT } from "./design/tokens";
 
 export function HomeOverview({ userId }: { userId: string }) {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors, pencil } = useAppearance();
+  const captureArt=pencil?pencilCaptureArtwork:captureArtwork;
+
   const { session } = useAuth();
   const { collectionVersion } = useCaptureConnections();
   const [total,setTotal]=useState<number|null>(null);
@@ -120,21 +127,23 @@ export function HomeOverview({ userId }: { userId: string }) {
       router.push({pathname:'/note',params:{id:current.id}});
     } catch {setSnippet(null);setThemeError('This thought could not be opened. Try again.');}
   }
+  const scrollContent=pencil&&(height<650||fontScale>1.4);
+  const Content=scrollContent?ScrollView:View;
   const empty=total===0;
   const ready=!loading && total!==null;
   return <Page>
     <AppHeader/>
-    <View style={[s.content,{gap:height<700||fontScale>1.4?8:16,paddingBottom:TAB_HEIGHT+insets.bottom+12}]}>
-      <Text accessibilityRole="header" style={s.greeting} numberOfLines={1}>Hello{name?`, ${name}`:', there'}</Text>
+    <Content {...(scrollContent?{style:{flex:1},contentContainerStyle:[s.content,{flex:undefined,flexGrow:1,gap:8,paddingBottom:TAB_HEIGHT+insets.bottom+12}],showsVerticalScrollIndicator:false}:{style:[s.content,{gap:height<700||fontScale>1.4?8:16,paddingBottom:TAB_HEIGHT+insets.bottom+12}]})}>
+      <Text accessibilityRole="header" style={[s.greeting,pencil&&height<700&&{marginVertical:8}]} numberOfLines={1}>Hello{name?`, ${name}`:', there'}</Text>
       <HomeThoughtCard loading={!ready} empty={empty} thought={discovery?.card_text ?? snippet?.content} lines={Math.max(2,Math.min(6,Math.floor((height-440)/(26*Math.max(1,fontScale)))))}
         label={empty?'Bring in existing notes':discovery?'Explore Connection':snippet?'Open thought':'Notes'}
         onPress={!ready?undefined:empty?()=>router.push('/import'):discovery?()=>router.push({pathname:'/home-discovery',params:{id:discovery.id}}):snippet?()=>void openSnippet():()=>router.navigate('/notes')}/>
       {themeError?<Pressable accessibilityRole="button" accessibilityLabel="Retry loading thoughts" onPress={()=>void load(false)}><Text style={s.error}>{themeError} Retry</Text></Pressable>:null}
       <View style={[s.capture,{height:Math.max(64,Math.min(140,height*.17))}]}>
-        {([{label:'Scan',source:captureArtwork.scan,capture:'camera'},{label:'Speak',source:captureArtwork.speak,capture:'audio'},{label:'Write',source:captureArtwork.write}] as const).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={()=>router.push({pathname:'/note',params:'capture' in item?{capture:item.capture}:{}})} style={({pressed})=>[s.captureButton,pressed&&design.pressed]}><Image source={item.source} resizeMode="contain" style={{width:'100%',height:'100%'}} accessible={false}/></Pressable>)}
+        {([{label:'Scan',source:captureArt.scan,capture:'camera'},{label:'Speak',source:captureArt.speak,capture:'audio'},{label:'Write',source:captureArt.write}] as const).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={()=>router.push({pathname:'/note',params:'capture' in item?{capture:item.capture}:{}})} style={({pressed})=>[s.captureButton,pressed&&design.pressed]}><Image source={item.source} resizeMethod={pencil?"resize":"auto"} resizeMode="contain" style={{width:'100%',height:'100%'}} accessible={false}/></Pressable>)}
       </View>
       <View style={s.find}><SketchOutline radius={11}/><Pressable accessibilityRole="button" accessibilityLabel="Find a thought in your notes" onPress={()=>router.push('/search')} style={s.findField}><Icon name="search" size={19} color={colors.muted}/><Text style={s.findText}>Find a thought…</Text></Pressable><IconButton name="twin" label="Twin unavailable" onPress={()=>{}} disabled/></View>
-    </View>
+    </Content>
   </Page>;
 }
-const s=StyleSheet.create({content:{flex:1,paddingHorizontal:20,gap:16},greeting:{fontFamily:fonts.sans,fontSize:28,lineHeight:36,color:colors.ink,marginVertical:6},capture:{flexDirection:'row',gap:12},captureButton:{flex:1,minHeight:48},find:{flexDirection:'row',minHeight:52,alignItems:'center'},findField:{flex:1,minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingLeft:14},findText:{fontFamily:fonts.sans,fontSize:17,color:colors.muted},error:{fontFamily:fonts.sans,fontSize:14,color:colors.ink}});
+const useStyles=createThemedStyles(({ colors, fonts, pencil }) => StyleSheet.create({content:{flex:1,paddingHorizontal:20,gap:16},greeting:{fontFamily:fonts.sans,fontSize:28,lineHeight:36,color:colors.ink,marginVertical:pencil?20:6},capture:{flexDirection:'row',gap:12},captureButton:{flex:1,minHeight:48},find:{flexDirection:'row',minHeight:52,alignItems:'center'},findField:{flex:1,minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingLeft:14},findText:{fontFamily:fonts.sans,fontSize:17,color:colors.muted},error:{fontFamily:fonts.sans,fontSize:14,color:colors.ink}}));

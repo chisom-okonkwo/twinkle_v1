@@ -1,3 +1,4 @@
+import { createThemedStyles, useAppearance } from './design/appearance';
 import { createCollectionFilterCache, collectionScope, collectionEmptyState } from "../lib/collection-filter-cache";
 import { FlashList } from "@shopify/flash-list";
 import { router, useFocusEffect } from "expo-router";
@@ -18,14 +19,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { ProfileAvatar, NoteCaptureMenu } from "./app-chrome";
+import { AppBottomNav, ProfileAvatar, NoteCaptureMenu } from "./app-chrome";
 import { Icon } from "./design/icons";
-import {
-  colors,
-  design,
-  IconButton,
-  Page,
-} from "./design/primitives";
+import { useDesign, IconButton, Page } from "./design/primitives";
 import { SavedNoteCard } from "./saved-note-card";
 import { RelatedNotesPanel } from "./related-notes-panel";
 import { Confirmation, TextAction } from "./note-ui";
@@ -44,7 +40,7 @@ import { noteSaveCoordinator } from "../lib/note-save-coordinator";
 import { deleteNoteSelection } from "../lib/bulk-note-actions";
 import { sessionStorage } from "../lib/session-storage";
 import { SketchOutline } from "./design/sketch";
-import { fonts, TAB_HEIGHT } from "./design/tokens";
+import { TAB_HEIGHT } from "./design/tokens";
 
 const filters: { key: MediaFilter; label: string }[] = [
   { key: "all", label: "All Notes" },
@@ -55,6 +51,10 @@ const filters: { key: MediaFilter; label: string }[] = [
 export function NotesHome(
   { userId, searchFocus, searchScreen=false }: { userId: string; searchFocus?: string; searchScreen?:boolean },
 ) {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors, pencil } = useAppearance();
+
   const viewChosen=useRef(false);
   const searchInput = useRef<ComponentRef<typeof TextInput> | null>(null);
   const consumedSearchFocus = useRef<string | undefined>(undefined);
@@ -226,27 +226,29 @@ export function NotesHome(
   return (
     <Page background={colors.library}>
       <View style={{flex:1}} aria-hidden={menuOpen} accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen?'no-hide-descendants':'auto'}>
-      {selected.size ? <View style={[design.row, { padding: 18, gap: 18, flexWrap: 'wrap' }]}>
+      {selected.size && !pencil ? <View style={[design.row, { padding: 18, gap: 18, flexWrap: 'wrap' }]}>
         <Text style={design.muted} accessibilityLiveRegion="polite">{selected.size} selected</Text>
         <TextAction title={busy ? 'Deleting…' : 'Delete'} destructive disabled={busy} onPress={() => setConfirmDelete(true)} />
         <TextAction title="Cancel" disabled={busy} onPress={() => setSelected(new Map())} />
       </View> : null}
       <View style={s.controls}>
-        <View style={[design.row,{gap:8}]}>
+        {pencil&&selected.size?<View style={[design.row,{minHeight:52,marginBottom:12,paddingHorizontal:8,gap:8}]}><SketchOutline radius={10}/><IconButton name="close" label="Cancel selection" disabled={busy} onPress={()=>setSelected(new Map())}/><Text accessibilityLiveRegion="polite" style={[design.muted,{flex:1}]}>{selected.size} selected</Text><IconButton name="trash" label="Delete selected notes" disabled={busy} onPress={()=>setConfirmDelete(true)}/></View>:null}
+        <View style={[design.row,{gap:8},pencil&&selected.size>0&&{display:"none"}]}>
           {searchScreen?<IconButton name="back" label="Back from search" onPress={()=>router.back()}/>:null}
           <View style={[s.search,{flex:1}]}><SketchOutline radius={10}/>
             <Icon name="search" color={colors.muted} size={19}/>
             {searchScreen?<TextInput ref={searchInput} autoFocus accessibilityLabel="Search notes" placeholder="Find a thought…" placeholderTextColor={colors.muted} value={text} onChangeText={change} maxLength={MAX_SEARCH_LENGTH} style={s.searchInput} returnKeyType="search" onSubmitEditing={()=>{setQuery(normalizeSearch(text));if(!waiting)void load();}}/>
             :<Pressable accessibilityRole="button" accessibilityLabel="Find a thought" onPress={()=>router.push('/search')} style={{flex:1,minHeight:48,justifyContent:'center'}}><Text style={s.searchInput}>Search…</Text></Pressable>}
+            {pencil&&searchScreen&&!text?<View style={{borderLeftWidth:1,borderColor:colors.line}}><IconButton name="mic" label="Voice search unavailable" disabled onPress={()=>{}}/></View>:null}
             {text?<IconButton name="close" label="Clear search" size={16} onPress={()=>change('')}/>:null}
           </View>
           {!searchScreen?<ProfileAvatar onPress={()=>router.push('/settings')}/>:null}
         </View>
-        {!searchScreen?<><View style={[design.row,{justifyContent:'space-between'}]}>
+        {!searchScreen&&(!pencil||selected.size===0)?<><View style={[design.row,{justifyContent:'space-between'},pencil&&{display:'none'}]}>
           <IconButton name={list?'grid':'list'} label={list?'Show note grid':'Show note list'} onPress={switchView}/>
           <IconButton name="calendar" label="Date filter unavailable" disabled onPress={()=>{}}/>
         </View>
-        <ScrollView
+        <View style={pencil?{flexDirection:"row",alignItems:"center"}:undefined}><ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.filters}
@@ -274,8 +276,8 @@ export function NotesHome(
                   setFilter(item.key);
                 }
               }}
-              style={[design.chip,{borderWidth:0},filter === item.key && design.chipActive]}
-            ><SketchOutline radius={18}/>
+              style={[design.chip,{borderWidth:0},filter === item.key && design.chipActive,pencil&&{backgroundColor:"transparent"}]}
+            ><View pointerEvents="none" style={pencil?{position:"absolute",left:0,right:0,top:9,bottom:9,backgroundColor:filter===item.key?colors.soft:colors.white,borderRadius:5}:StyleSheet.absoluteFill}><SketchOutline radius={pencil?5:18}/></View>
               <Text
                 style={[
                   design.chipText,
@@ -286,13 +288,13 @@ export function NotesHome(
               </Text>
             </Pressable>
           ))}
-          <Pressable disabled accessibilityRole="button" accessibilityLabel="Favorites unavailable" accessibilityState={{disabled:true}} style={[design.chip,{opacity:.55,borderWidth:0}]}><SketchOutline radius={18}/><Text style={design.chipText}>Favorites</Text></Pressable>
-        </ScrollView></>:null}
+          {!pencil?<Pressable disabled accessibilityRole="button" accessibilityLabel="Favorites unavailable" accessibilityState={{disabled:true}} style={[design.chip,{opacity:.55,borderWidth:0}]}><SketchOutline radius={18}/><Text style={design.chipText}>Favorites</Text></Pressable>:null}
+        </ScrollView>{pencil?<IconButton name={list?"grid":"list"} label={list?"Show note grid":"Show note list"} onPress={switchView}/>:null}</View></>:null}
       </View>
       <FlashList
         key={`${list?'list':'tiles'}:${filter}`}
         data={confirmed?notes:[]}
-        extraData={selected}
+        extraData={pencil ? [selected,pencil] : selected}
         masonry={!list}
         numColumns={list?1:2}
         optimizeItemArrangement={false}
@@ -302,10 +304,10 @@ export function NotesHome(
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.scroll,!list&&{paddingHorizontal:14},searchScreen&&{paddingBottom:24}]}
+        contentContainerStyle={[s.scroll,!list&&{paddingHorizontal:14},searchScreen&&{paddingBottom:24},pencil&&!list&&{paddingHorizontal:12}]}
         refreshing={loading&&confirmed&&notes.length>0&&!waiting&&!loadingNext}
         onRefresh={()=>{if(!inFlight.current&&!waiting)void load();}}
-        renderItem={({item:note})=><View style={!list?{paddingHorizontal:6}:undefined}>
+        renderItem={({item:note})=><View style={!list?{paddingHorizontal:3}:undefined}>
           <SavedNoteCard note={note} onOpen={open} onSelect={select} selecting={selected.size>0} selected={selected.has(note.id)} wide={list} searching={Boolean(query)}/>
         </View>}
         ListHeaderComponent={
@@ -365,6 +367,7 @@ export function NotesHome(
 
       />
       </View>
+      {searchScreen&&pencil?<AppBottomNav active="Notes"/>:null}
       {!searchScreen?<NoteCaptureMenu onOpenChange={setMenuOpen}/>:null}
       <Confirmation
         visible={confirmDelete}
@@ -375,7 +378,7 @@ export function NotesHome(
     </Page>
   );
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors, fonts, pencil }) => StyleSheet.create({
   controls: { paddingHorizontal: 20, paddingTop: 8 },
   heading: {
     flexDirection: "row",
@@ -405,7 +408,7 @@ const s = StyleSheet.create({
     minWidth: 0,
     outlineWidth: 0,
   },
-  filters: { gap: 8, paddingTop: 0, paddingBottom: 16 },
+  filters: { gap: 8, paddingTop: 0, paddingBottom: pencil?20:16 },
   scroll: { paddingHorizontal: 20, paddingBottom: TAB_HEIGHT + 90 },
   columns: { flexDirection: "row", gap: 12 },
   column: { flex: 1, minWidth: 0 },
@@ -420,4 +423,4 @@ const s = StyleSheet.create({
   },
   line: { height: 1, width: 28, backgroundColor: colors.soft },
   endText: {fontFamily: fonts.sans,  textAlign: "center", fontSize: 11, color: colors.muted },
-});
+}));

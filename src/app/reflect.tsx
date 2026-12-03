@@ -1,4 +1,5 @@
-import { colors } from '../components/design/tokens';
+import { useAppearance } from '../components/design/appearance';
+
 import {
   router,
   useFocusEffect,
@@ -18,12 +19,12 @@ import {
   errorMessage,
   Message,
   Screen,
-  styles,
+  useUIStyles,
 } from "../components/ui";
 import {
   Confirmation,
   formatNoteDate,
-  noteStyles,
+  useNoteStyles,
   TextAction,
 } from "../components/note-ui";
 import {
@@ -38,6 +39,8 @@ import { startSavedContext } from "../lib/context";
 import { useAuth } from "../providers/auth-provider";
 
 export default function ReflectRoute() {
+  const styles = useUIStyles();
+
   const { session } = useAuth();
   const params = useLocalSearchParams<{ id?: string; kind?: string }>();
   const valid = typeof params.id === "string" &&
@@ -65,6 +68,10 @@ export default function ReflectRoute() {
 function Reflection(
   { userId, id, kind }: { userId: string; id: string; kind: ReflectionScope },
 ) {
+  const styles = useUIStyles();
+  const noteStyles = useNoteStyles();
+  const { colors } = useAppearance();
+
   const [snapshot, setSnapshot] = useState<ReflectionSnapshot | null>(null),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),

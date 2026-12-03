@@ -1,13 +1,14 @@
+import { createThemedStyles, useAppearance } from './appearance';
 import { forwardRef, useEffect, useState, type ComponentRef, type PropsWithChildren } from 'react';
 import { router } from 'expo-router';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icons';
-import { colors, fonts } from './tokens';
+
 import { PaperTexture, SketchOutline } from './sketch';
 export { colors } from './tokens';
 
-export const design = StyleSheet.create({
+export const useDesign = createThemedStyles(({ colors, fonts, pencil }) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
   frame: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 20 },
@@ -17,12 +18,15 @@ export const design = StyleSheet.create({
   muted: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14, lineHeight: 23 },
   iconButton: { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.55 },
-  chip: { paddingHorizontal: 16, minHeight: 48, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.boundary },
+  chip: { paddingHorizontal: pencil?10:16, minHeight: 48, borderRadius: pencil?9:20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.boundary },
   chipActive: { backgroundColor: colors.soft },
-  chipText: { fontFamily: fonts.medium, fontSize: 16, color: colors.muted },
+  chipText: { fontFamily: fonts.medium, fontSize: pencil?13:16, color: colors.muted },
   chipTextActive: { color: colors.ink },
-});
+}));
 export function IconButton({ name, label, onPress, dark, disabled, style, size = 21 }: { name: IconName; label: string; onPress: () => void; dark?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; size?: number }) {
+  const design = useDesign();
+  const { colors } = useAppearance();
+
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={({ pressed }) => [design.iconButton, dark && { backgroundColor: colors.soft }, style, (pressed || disabled) && design.pressed]}>{name==='back'||name==='close'||name==='profile'?<View pointerEvents="none" style={{position:'absolute',width:name==='profile'?36:30,height:name==='profile'?36:30}}><SketchOutline radius={name==='profile'?18:15}/></View>:null}<Icon name={name} size={size} color={disabled?colors.disabled:colors.ink} /></Pressable>;
 }
 // A matching text layer measures wrapping on native and web, including after a viewport or font-size change.
@@ -33,6 +37,8 @@ export const AutoGrowingInput = forwardRef<ComponentRef<typeof TextInput>, TextI
   </View>;
 });
 export function Sheet({ visible, onClose, onDismiss, children, title }: PropsWithChildren<{ visible: boolean; onClose: () => void; onDismiss?: () => void; title?: string }>) {
+  const s = useStyles();
+
   const insets = useSafeAreaInsets();
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={onDismiss}>
     <View style={s.scrim}>
@@ -46,9 +52,17 @@ export function Sheet({ visible, onClose, onDismiss, children, title }: PropsWit
   </Modal>;
 }
 export function SheetRow({ icon, title, detail, onPress, destructive }: { icon: IconName; title: string; detail?: string; onPress: () => void; destructive?: boolean }) {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.sheetRow, pressed && design.pressed]}><Icon name={icon} size={20} color={colors.ink} /><Text style={[s.sheetRowText, destructive && { color: colors.ink }]}>{title}</Text>{detail ? <Text style={design.muted}>{detail}</Text> : null}<Icon name="chevron" size={16} color={colors.faint} /></Pressable>;
 }
 export function BottomNav({ active }: { active: 'Home' | 'Calendar' | 'Vibe' }) {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const tabs = [{ name: 'Home', icon: 'home', path: '/preview' }, { name: 'Calendar', icon: 'calendar', path: '/preview/calendar' }, { name: 'Vibe', icon: 'sparkles', path: '/preview/vibe' }] as const;
@@ -68,9 +82,15 @@ export function BottomNav({ active }: { active: 'Home' | 'Calendar' | 'Vibe' }) 
   </>;
 }
 export function Page({ children, white = false, background }: PropsWithChildren<{ white?: boolean; background?: string }>) {
+  const design = useDesign();
+  const { colors } = useAppearance();
+
   return <SafeAreaView edges={['top', 'left', 'right']} style={[design.page, white && { backgroundColor: colors.white }, background ? { backgroundColor: background } : null]}><PaperTexture /><View style={design.frame}>{children}</View></SafeAreaView>;
 }
 export function AudioBlock({ compact = false }: { compact?: boolean }) {
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -81,10 +101,11 @@ export function AudioBlock({ compact = false }: { compact?: boolean }) {
   return <View style={[s.audio, compact && s.audioCompact]}><IconButton name={playing ? 'pause' : 'play'} label={playing ? 'Pause waveform preview' : 'Play waveform preview'} onPress={() => setPlaying(!playing)} style={s.audioPlay} size={17} /><View style={s.wave}>{Array.from({ length: compact ? 20 : 40 }, (_, i) => <View key={i} style={{ width: 2, height: 4 + ((i * 13 + 7) % 24), borderRadius: 2, backgroundColor: playing && i / (compact ? 20 : 40) < elapsed / 47 ? colors.accent : '#939d91' }} />)}</View><Text style={s.duration}>{playing ? `0:${String(elapsed).padStart(2, '0')}` : '0:47'}</Text></View>;
 }
 export function Photo({ name, height = 150 }: { name: 'books' | 'lake' | 'coffee'; height?: number }) {
+
   const sources = { books: require('../../../assets/design/books.jpg'), lake: require('../../../assets/design/lake.jpg'), coffee: require('../../../assets/design/coffee.jpg') };
   return <Image source={sources[name]} style={{ width: '100%', height }} resizeMode="cover" accessibilityLabel={name === 'books' ? 'Shelves filled with books' : name === 'lake' ? 'A quiet lake surrounded by mountains' : 'A cup of coffee'} />;
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors, fonts }) => StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(26,31,26,0.35)', justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, width: '100%', maxWidth: 600, maxHeight: '86%', paddingHorizontal: 20 },
   handle: { width: 34, height: 4, backgroundColor: colors.soft, borderRadius: 3, alignSelf: 'center', marginTop: 10, marginBottom: 8 },
@@ -108,4 +129,4 @@ const s = StyleSheet.create({
   audioPlay: { backgroundColor: colors.white, width: 30, height: 30, borderRadius: 16 },
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 30, overflow: 'hidden' },
   duration: {fontFamily: fonts.sans,  fontSize: 10, color: colors.white, fontVariant: ['tabular-nums'] },
-});
+}));

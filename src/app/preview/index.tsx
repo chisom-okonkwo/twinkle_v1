@@ -1,12 +1,17 @@
+import { createThemedStyles, useAppearance } from '../../components/design/appearance';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NoteCard } from '../../components/design/note-card';
 import { Icon } from '../../components/design/icons';
-import { BottomNav, colors, design, IconButton, Page, Sheet, SheetRow } from '../../components/design/primitives';
+import { BottomNav, useDesign, IconButton, Page, Sheet, SheetRow } from '../../components/design/primitives';
 import { useDesignNotes, type DesignNote } from '../../providers/design-notes-provider';
 
 export default function DesignHome() {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const { notes, save, remove, duplicate } = useDesignNotes();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All notes');
@@ -38,7 +43,7 @@ export default function DesignHome() {
     </Sheet>
   </Page>;
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 12, paddingBottom: 8 },
   brand: { fontSize: 23, fontWeight: '600', letterSpacing: -1.1, color: colors.ink },
   brandMark: { width: 34, height: 34, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
@@ -57,4 +62,4 @@ const s = StyleSheet.create({
   end: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12, paddingTop: 22 },
   endLine: { height: 1, width: 28, backgroundColor: '#dce0d5' },
   endText: { textAlign: 'center', fontSize: 11, color: colors.muted, marginTop: 10 },
-});
+}));

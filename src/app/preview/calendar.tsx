@@ -1,13 +1,18 @@
+import { createThemedStyles, useAppearance } from '../../components/design/appearance';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BottomNav, colors, design, IconButton, Page } from '../../components/design/primitives';
+import { BottomNav, useDesign, IconButton, Page } from '../../components/design/primitives';
 import { Icon } from '../../components/design/icons';
 import { NoteCard } from '../../components/design/note-card';
 import { designDate, useDesignNotes } from '../../providers/design-notes-provider';
 
 function dateKey(year: number, month: number, day: number) { return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; }
 export default function DesignCalendar() {
+  const design = useDesign();
+  const s = useStyles();
+  const { colors } = useAppearance();
+
   const { notes } = useDesignNotes();
   const [month, setMonth] = useState(new Date(2026, 10, 1));
   const [selected, setSelected] = useState('2026-11-07');
@@ -40,7 +45,7 @@ export default function DesignCalendar() {
     <BottomNav active="Calendar" />
   </Page>;
 }
-const s = StyleSheet.create({
+const useStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   today: { borderRadius: 20, backgroundColor: colors.white, paddingHorizontal: 17, minHeight: 40, justifyContent: 'center' },
   todayText: { fontSize: 13, color: colors.green, fontWeight: '500' },
   scroll: { paddingHorizontal: 22, paddingBottom: 140 },
@@ -65,4 +70,4 @@ const s = StyleSheet.create({
   empty: { paddingVertical: 35, alignItems: 'center', gap: 15 },
   emptyTitle: { fontSize: 19, color: colors.ink, fontWeight: '500' },
   newNote: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 14, backgroundColor: '#e6eccf', borderRadius: 24, marginTop: 6 },
-});
+}));
