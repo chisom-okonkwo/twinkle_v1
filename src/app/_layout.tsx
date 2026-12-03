@@ -44,6 +44,7 @@ function Routes() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="note" />
           <Stack.Screen name="search" />
+          <Stack.Screen name="twin" />
           <Stack.Screen name="discover" />
           <Stack.Screen name="themes" />
           <Stack.Screen name="home-discovery" />

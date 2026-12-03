@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-03",
+  "synthetic_only": true,
+  "account_cleanup": "Disposable accounts deleted after each run",
+  "security": {
+    "foreign_target": 404,
+    "owner_override": 400,
+    "disabled": 503
+  },
+  "checks": [
+    {
+      "capability": "find",
+      "http": 200,
+      "latency_ms": 4464,
+      "task": "find",
+      "insufficient": false,
+      "source_titles": [
+        "Creative practice"
+      ],
+      "claims": []
+    },
+    {
+      "capability": "bring",
+      "http": 200,
+      "latency_ms": 4724,
+      "task": "bring",
+      "insufficient": false,
+      "source_titles": [
+        "Creative practice",
+        "A different approach"
+      ],
+      "claims": [
+        {
+          "text": "One recurring theme is consistency in creative work: showing up even when inspiration is absent. You also wanted to make a short video about creative habits.",
+          "kind": "interpretation",
+          "reference_count": 1
+        },
+        {
+          "text": "Another theme is balancing practice with recovery: you noted that when exhausted, rest helps your creative work more than forcing another session, and that consistency needs room for recovery.",
+          "kind": "interpretation",
+          "reference_count": 1
+        }
+      ]
+    },
+    {
+      "capability": "gather",
+      "http": 200,
+      "latency_ms": 3291,
+      "task": "gather",
+      "insufficient": false,
+      "source_titles": [
+        "Creative practice",
+        "A different approach"
+      ],
+      "claims": [
+        {
+          "text": "One note connects creativity with showing up consistently, even without inspiration, and mentions wanting to make a short video about creative habits.",
+          "kind": "interpretation",
+          "reference_count": 1
+        },
+        {
+          "text": "Another note adds a counterpoint: when exhausted, rest can help creative work more than forcing another daily session, so consistency needs room for recovery.",
+          "kind": "interpretation",
+          "reference_count": 1
+        }
+      ]
+    },
+    {
+      "capability": "understand",
+      "http": 200,
+      "latency_ms": 2427,
+      "task": "understand",
+      "insufficient": false,
+      "source_titles": [
+        "Atlas plan"
+      ],
+      "claims": [
+        {
+          "text": "You were considering a small prototype, and had not decided about collaboration.",
+          "kind": "interpretation",
+          "reference_count": 1
+        }
+      ]
+    },
+    {
+      "capability": "perspective",
+      "http": 200,
+      "latency_ms": 3298,
+      "task": "perspective",
+      "insufficient": false,
+      "source_titles": [
+        "A different approach",
+        "Creative practice"
+      ],
+      "claims": [
+        {
+          "text": "Yes. One perspective values showing up consistently even when uninspired; another says that when exhausted, rest helps creative work more than forcing another daily session, and consistency needs room for recovery.",
+          "kind": "interpretation",
+          "reference_count": 2
+        }
+      ]
+    },
+    {
+      "capability": "continue",
+      "http": 200,
+      "latency_ms": 3587,
+      "task": "continue",
+      "insufficient": false,
+      "source_titles": [
+        "Atlas update",
+        "Atlas plan"
+      ],
+      "claims": [
+        {
+          "text": "The later note says you intend to test a small solo prototype before considering collaboration, and that you had not launched it yet. That is where the retrieved material leaves Atlas.",
+          "kind": "interpretation",
+          "reference_count": 1
+        },
+        {
+          "text": "An earlier note says you were considering a smaller prototype and had not decided whether the first version needed collaboration.",
+          "kind": "interpretation",
+          "reference_count": 1
+        }
+      ]
+    },
+    {
+      "capability": "shape",
+      "http": 200,
+      "latency_ms": 3881,
+      "task": "shape",
+      "insufficient": false,
+      "source_titles": [
+        "A different approach",
+        "Creative practice"
+      ],
+      "claims": [
+        {
+          "text": "Suggested short outline:\n1. Introduce the idea that creativity can come from showing up consistently, even without inspiration.\n2. Describe creative habits as a way to keep showing up.\n3. Add the balance: when exhausted, rest can help creative work more than forcing another practice session; consistency needs room for recovery.\n\nThe excerpts do not specify a video ending or call to action.",
+          "kind": "suggestion",
+          "reference_count": 2
+        }
+      ]
+    }
+  ],
+  "usage_gap": "The initial seven-capability run succeeded, but its temporary metrics helper lacked auth-catalog SELECT privileges. Tokens were consumed; totals were not recovered. Subsequent measured runs use only the private usage ledger."
+}

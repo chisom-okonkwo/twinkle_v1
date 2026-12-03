@@ -21,6 +21,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           current_card_id?: string | null
           revision?: number
@@ -40,6 +41,7 @@ export type Database = {
           enabled: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           user_id: string
@@ -55,6 +57,7 @@ export type Database = {
           note_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           note_id: string
           user_id?: string
@@ -88,6 +91,7 @@ export type Database = {
           user_version: number
           wording: string
         }
+        ComputedFields: never
         Insert: {
           context_revision: number
           created_at?: string
@@ -128,23 +132,24 @@ export type Database = {
       }
       note_attachments: {
         Row: {
-          display_order: number
           capture_id: string
           created_at: string
+          display_order: number
           note_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          display_order?: number
           capture_id: string
           created_at?: string
+          display_order?: number
           note_id: string
           user_id: string
         }
         Update: {
-          display_order?: number
           capture_id?: string
           created_at?: string
+          display_order?: number
           note_id?: string
           user_id?: string
         }
@@ -181,6 +186,7 @@ export type Database = {
           user_id: string | null
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           byte_size: number
@@ -236,6 +242,7 @@ export type Database = {
           user_id: string
           user_version: number
         }
+        ComputedFields: never
         Insert: {
           answer?: string
           attempts?: number
@@ -301,6 +308,7 @@ export type Database = {
           shown_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dismissed?: boolean
           mode: string
@@ -340,6 +348,7 @@ export type Database = {
           response_note_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           original_note_id: string
@@ -383,6 +392,7 @@ export type Database = {
           score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           explanation: string
           note_id: string
@@ -428,6 +438,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content_vector: unknown
           context_text: string
@@ -466,6 +477,7 @@ export type Database = {
           user_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           description?: string
           name?: string
@@ -506,6 +518,7 @@ export type Database = {
           theme_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content_hash: string
           evidence_field?: string
@@ -557,6 +570,7 @@ export type Database = {
           user_id: string
           user_label: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -594,6 +608,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           capture_method?: string
           content: string
@@ -639,6 +654,7 @@ export type Database = {
           token_version: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           expo_token: string
@@ -671,6 +687,7 @@ export type Database = {
           window_end: number
           window_start: number
         }
+        ComputedFields: never
         Insert: {
           detailed_previews?: boolean
           frequency?: string
@@ -698,6 +715,7 @@ export type Database = {
           note_b: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dismissed_at?: string
           note_a: string
@@ -738,6 +756,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           library_revision: number
@@ -767,6 +786,28 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
         ]
+      }
+      twin_preferences: {
+        Row: {
+          enabled: boolean
+          enabled_at: string
+          history_enabled: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          enabled_at?: string
+          history_enabled?: boolean
+          user_id: string
+        }
+        Update: {
+          enabled?: boolean
+          enabled_at?: string
+          history_enabled?: boolean
+          user_id?: string
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -886,6 +927,14 @@ export type Database = {
       claim_semantic_run: {
         Args: { caller_id: string; retry?: boolean }
         Returns: Json
+      }
+      claim_twin_passages: {
+        Args: { caller_id: string; run_token: string }
+        Returns: Json
+      }
+      claim_twin_request: {
+        Args: { caller_id: string; request_id: string }
+        Returns: boolean
       }
       discovery_candidates: {
         Args: {
@@ -1028,8 +1077,19 @@ export type Database = {
         Args: { caller_id: string; run_token: string; scope: string }
         Returns: undefined
       }
+      finish_twin_passages: {
+        Args: { caller_id: string; failure?: boolean; results: Json }
+        Returns: number
+      }
+      finish_twin_request: {
+        Args: { caller_id: string; metrics: Json; request_id: string }
+        Returns: undefined
+      }
       home_discovery_anchor: { Args: { caller_id: string }; Returns: Json }
-      home_discovery_backlog: { Args: never; Returns: Json }
+      home_discovery_backlog: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       home_discovery_budget: { Args: { caller_id: string }; Returns: boolean }
       home_discovery_debug: { Args: { caller_id: string }; Returns: Json }
       import_text_note: {
@@ -1067,7 +1127,10 @@ export type Database = {
         Args: { caller_id: string; claim_token: string; target_job: string }
         Returns: Json
       }
-      prepare_bursts_backlog: { Args: never; Returns: number }
+      prepare_bursts_backlog: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       prepare_semantic_scope: {
         Args: {
           caller_id: string
@@ -1184,6 +1247,7 @@ export type Database = {
         Returns: undefined
       }
       retry_semantic_groups: { Args: { caller_id: string }; Returns: undefined }
+      retry_twin_index: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_note_with_attachments: {
         Args: {
           body: string
@@ -1225,12 +1289,15 @@ export type Database = {
           updated_at: string
         }[]
       }
-      semantic_backlog: { Args: never; Returns: Json }
+      semantic_backlog: { Args: Record<PropertyKey, never>; Returns: Json }
       semantic_candidate_graph: {
         Args: { caller_id: string; scope: string; target_id: string }
         Returns: Json
       }
-      semantic_index_snapshot: { Args: never; Returns: Json }
+      semantic_index_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       semantic_neighbours: {
         Args: {
           caller_id: string
@@ -1249,13 +1316,72 @@ export type Database = {
         Args: { caller_id: string; scope: string }
         Returns: Json
       }
+      set_twin_consent: {
+        Args: { allow_twin: boolean; include_history?: boolean }
+        Returns: undefined
+      }
       trigger_home_discovery_debug: {
         Args: { caller_id: string }
         Returns: number
       }
+      twin_backlog: { Args: Record<PropertyKey, never>; Returns: Json }
+      twin_evaluation_usage: { Args: { owner: string }; Returns: Json }
+      twin_linked_reflections: {
+        Args: {
+          caller_id: string
+          method?: string
+          origin_ids: string[]
+          range_end?: string
+          range_start?: string
+        }
+        Returns: Json
+      }
+      twin_retrieve:
+        | {
+            Args: {
+              caller_id: string
+              method?: string
+              page_offset?: number
+              query_text: string
+              query_vector?: string
+              range_end?: string
+              range_start?: string
+              source_name?: string
+              target_id?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              caller_id: string
+              method: string
+              page_offset: number
+              query_text: string
+              query_vector: string
+              range_end: string
+              range_start: string
+              selection_order: string
+              source_name: string
+              target_id: string
+            }
+            Returns: Json
+          }
+      twin_selected: {
+        Args: { caller_id: string; passage_ids: string[] }
+        Returns: Json
+      }
+      twin_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      twin_validate: {
+        Args: { caller_id: string; references_json: Json }
+        Returns: boolean
+      }
       unregister_recall_device: {
         Args: { installation: string }
         Returns: undefined
+      }
+      validate_twin_evidence: {
+        Args: { references_json: Json }
+        Returns: boolean
       }
     }
     Enums: {

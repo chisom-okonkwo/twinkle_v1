@@ -1,3 +1,4 @@
+import { carryInput } from '../lib/navigation-input';
 import { createThemedStyles, useAppearance } from './design/appearance';
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import {
   useWindowDimensions,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useAuth } from "../providers/auth-provider";
@@ -40,6 +42,7 @@ export function HomeOverview({ userId }: { userId: string }) {
 
   const { session } = useAuth();
   const { collectionVersion } = useCaptureConnections();
+  const [findText,setFindText]=useState('');
   const [total,setTotal]=useState<number|null>(null);
   const [snippet,setSnippet]=useState<{id:string;content:string;updatedAt:string}|null>(null);
   const retained=useRef<string|undefined>(undefined);
@@ -142,7 +145,7 @@ export function HomeOverview({ userId }: { userId: string }) {
       <View style={[s.capture,{height:Math.max(64,Math.min(140,height*.17))}]}>
         {([{label:'Scan',source:captureArt.scan,capture:'camera'},{label:'Speak',source:captureArt.speak,capture:'audio'},{label:'Write',source:captureArt.write}] as const).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={()=>router.push({pathname:'/note',params:'capture' in item?{capture:item.capture}:{}})} style={({pressed})=>[s.captureButton,pressed&&design.pressed]}><Image source={item.source} resizeMethod={pencil?"resize":"auto"} resizeMode="contain" style={{width:'100%',height:'100%'}} accessible={false}/></Pressable>)}
       </View>
-      <View style={s.find}><SketchOutline radius={11}/><Pressable accessibilityRole="button" accessibilityLabel="Find a thought in your notes" onPress={()=>router.push('/search')} style={s.findField}><Icon name="search" size={19} color={colors.muted}/><Text style={s.findText}>Find a thought…</Text></Pressable><IconButton name="twin" label="Twin unavailable" onPress={()=>{}} disabled/></View>
+      <View style={s.find}><SketchOutline radius={11}/><View style={s.findField}><Icon name="search" size={19} color={colors.muted}/><TextInput accessibilityLabel="Find a thought in your notes" placeholder="Find a thought…" placeholderTextColor={colors.muted} value={findText} onChangeText={setFindText} onSubmitEditing={()=>{carryInput(userId,"search",findText);router.push("/search");}} returnKeyType="search" style={[s.findText,{flex:1,minHeight:48}]} maxLength={200}/></View><IconButton name="twin" label="Ask Twin across your notes" onPress={()=>{carryInput(userId,"twin",findText);router.push("/twin");}}/></View>
     </Content>
   </Page>;
 }

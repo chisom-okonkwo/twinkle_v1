@@ -1,3 +1,4 @@
+import { TwinPreferences } from '../components/twin-preferences';
 import { AppBottomNav } from '../components/app-chrome';
 import { createThemedStyles, useAppearance, useAppearanceControl } from '../components/design/appearance';
 import { router, useFocusEffect } from "expo-router";
@@ -57,7 +58,7 @@ export default function SettingsRoute() {
       <SettingsGroup title="Personalize">
         <SettingRow title="Appearance" onPress={()=>setAppearanceOpen(true)}/>
         <SettingRow title="Twin (AI) Context" onPress={()=>setContextOpen(v=>!v)}/>
-        {contextOpen?<ContextPreferences userId={session.user.id} expandedInitially/>:null}
+        {contextOpen?<><ContextPreferences userId={session.user.id} expandedInitially/><TwinPreferences/></>:null}
         <SettingRow title="Flashbacks" onPress={()=>router.push('/recall-settings')}/>
         <SettingRow title="Integrations"/>
       </SettingsGroup>

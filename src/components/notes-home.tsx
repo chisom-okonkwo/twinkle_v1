@@ -49,7 +49,7 @@ const filters: { key: MediaFilter; label: string }[] = [
   { key: "audio", label: "Audio" },
 ];
 export function NotesHome(
-  { userId, searchFocus, searchScreen=false }: { userId: string; searchFocus?: string; searchScreen?:boolean },
+  { userId, searchFocus, searchScreen=false, initialQuery='' }: { userId: string; searchFocus?: string; searchScreen?:boolean;initialQuery?:string },
 ) {
   const design = useDesign();
   const s = useStyles();
@@ -65,8 +65,8 @@ export function NotesHome(
     }
   }, [searchFocus,searchScreen]));
   const { saved, collectionVersion, notesChanged } = useCaptureConnections();
-  const [text, setText] = useState(""),
-    [query, setQuery] = useState(""),
+  const [text, setText] = useState(initialQuery),
+    [query, setQuery] = useState(initialQuery),
     [filter, setFilter] = useState<MediaFilter>("all");
   const [notes, setNotes] = useState<NoteSummary[]>([]),
     [hasMore, setHasMore] = useState(false);

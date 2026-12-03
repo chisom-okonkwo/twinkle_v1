@@ -1,0 +1,87 @@
+# Twin AI V1
+
+Twin finds, connects and helps use a person's own captured thoughts. It does not browse the web, modify notes, create chat history, or run an autonomous agent. The V1/Phase 2 references and the explicit Twin assignment govern this implementation. No separate Scenario Spec was available. The foundation audit and pre-UI acceptance gate are in [TWIN-AUDIT.md](TWIN-AUDIT.md).
+
+## Experience
+
+- **Home:** type in Find a thought and tap the existing Twin icon. Input carries into Across your notes. Submitting the ordinary search field still opens existing keyword search. The transfer is account-scoped, single-use, memory-only and expires after two minutes; query text is not put into route URLs.
+- **Editor:** the Twin icon opens a dismissible paper sheet. It explicitly uses the current title/body, including unsaved writing. Asking never invokes a note save, replaces content or changes the cursor. Existing autosave remains independent. Look across my notes is an explicit scope change; the current draft is retained as a separately labeled, undated anchor, not silently replaced with an older saved version.
+- One concise response replaces the previous response. Literal source passages, their field provenance, available original dates and direct original-note links sit beneath interpretations. There is no growing stack of chat bubbles. Start again clears exploration state.
+- Keep up to eight pieces during an exploration, request alternatives, then explicitly invite a proposed outline. Nothing is appended to the editor or saved automatically. Kept pieces are temporary session state, not a new organizational system.
+- Record a question with the microphone control (up to 60 seconds). The existing private media staging/transcription pipeline supplies editable text in the question field. Review it before pressing Ask. It is never saved as a note. Leaving/backgrounding cancels work; local owned cache and remote capture are discarded after transcription/failure. If immediate network cleanup fails, existing expired-capture cleanup removes the unsaved source after its 24-hour expiry. Permission denial leaves typing available. No new native dependency or APK is required.
+
+## Consent
+
+Existing AI-context consent is required, plus a separate Twin opt-in. Enable for new notes or explicitly include saved notes. The latter prepares historical material progressively; it does not activate the theme-history pipeline or send the collection to a generative model. Settings → Twin (AI) Context includes Twin controls. Disabling either consent stops subsequent provider requests/publication and purges Twin passage vectors. Re-enabling historical indexing requires a fresh explicit choice.
+
+Twin sends literal source fields for embeddings and a small selected evidence set for answers, including user-added context and confirmed attribution where relevant. Sensitive captured material may therefore be included in an explicit question under this consent. Unsolicited discovery sensitivity filters and flashback/Bursts hiding are not reinterpreted as direct-search exclusions. No separate note-level AI exclusion control was found. Existing unrelated feature preferences retain their meaning.
+
+Photo/audio retrieval uses accepted extracted or transcribed text in the unified body. It does not establish full visual or acoustic understanding. Capture filters select notes originally captured that way or containing that attachment; a mixed note's accepted body does not retain word-by-word OCR/transcript provenance.
+
+## Shared representation and lifecycle
+
+`private.semantic_passages` extends the existing PostgreSQL semantic infrastructure. Original title/body, user context, contextual answer and confirmed source description remain distinct fields. Generated context is used only through the existing current search index as candidate assistance; it is never quotation proof. Each literal passage retains owner/note, source fingerprint, field, Unicode character offset, ordinal, representation version, model, dimensions and processing state.
+
+Representation v1 uses non-overlapping passages capped at 1,400 Unicode characters, preferring later paragraph/sentence boundaries, then whitespace. Short fields remain intact. The size was retained after deep multi-subject retrieval, exact-offset and qualification tests; this is an initial evaluated bound, not a claim of optimal tuning. Forced sentence cuts are explicitly marked incomplete. They may locate original material but cannot support generated factual claims; the interface directs the user to the complete original. No historical revision archive is stored.
+
+The model remains **text-embedding-3-small, 1,536 dimensions**. Compatible, current note-level vectors already used by themes/relationships can also supply candidates while passage indexing catches up; their model, version and document fingerprint must match. Existing vectors are not incorrectly copied onto different passage inputs.
+
+Saves prepare literal passages synchronously but never wait for a provider. Same fingerprints reuse existing preparation; relevant edits invalidate old passages immediately. Composite owner FKs cascade on deletion. Publication requires the same passage ID, owner, hash and processing token. Delayed old jobs cannot replace newer content. Indexing failures leave ordinary notes and current keyword passages intact.
+
+The existing authenticated-secret semantic worker/Cron handles batches of at most 16 passage inputs, up to four additional Twin owners per wake, under its existing owner lease and shared 512-embedding-input/hour budget. Expired two-minute claims can recover. Five exponentially delayed attempts stop automatic retries; an explicit retry control recovers exhausted/interrupted work without bypassing the hourly budget. Large imports are prepared progressively by these same limits, without extra generative analysis or notifications.
+
+## Retrieval and evidence
+
+`routeRequest` selects one of seven finite strategies: find, bring together, gather, understand, perspective, continue, shape. No provider chooses unrestricted tools or ownership. Relative day/week/month/year periods, explicit ISO date ranges and calendar years are parsed server-side. API callers can additionally supply exact start/end, capture method and confirmed-source restrictions. Quoted named sources such as `from the book "Deep Work"` become explicit source filters. Natural-language date/source parsing is deliberately limited; effective restrictions are shown. Unknown historical import dates cannot establish chronology or enter a requested historical period. Undated current drafts cannot be treated as historical evidence.
+
+Hybrid retrieval fuses indexed English FTS (including prefix fallback), current stored vectors and query vectors with reciprocal ranks. Original-field matches take precedence over generated-context assistance from the existing index. Cosine 0.30 is a candidate threshold, not a probability or proof. Owner/note/date/capture/source restrictions apply in SQL. Each side is bounded to 96 candidates, results to 24 passages, generally two passages per source, and model evidence to 12 passages / 14,000 characters. Relevance precedes recency. Older-one refinements reorder reliably dated candidates; only-recordings restricts the note set. Original keywords remain available when embedding requests fail or indexing is pending.
+
+Continue requests also reuse FR-22's existing linked user-authored responses. Their original question is labeled as a generated prompt, not as user testimony. Source links, body text and reliable chronology remain inspectable. A missing later entry means no later update was found in this bounded material, not that something never happened.
+
+Coverage reports actual distinct database candidate counts, actual reviewed notes, pending work and unknown dates. Pending/unprepared indexing, omitted evidence and bounded paging make coverage partial. Find more material continues in bounded pages up to offset 480. This is not an exhaustive collection-analysis engine: nearest matches cannot establish a collection-wide trend. No counts or percentages are delegated to a model.
+
+Responses uses strict JSON, `store:false`, no tools and default **gpt-6-luna** (optional server-only `OPENAI_TWIN_MODEL`). Claims have closed-set passage references. Runtime checks enforce ownership/current versions, literal evidence, distinct-note recurrence and explicit invitation for generated suggestions. A second independent structured check rejects unsupported assertions, speaker/fiction confusion, fabricated outcomes and weak matches. Incomplete source passages cannot establish factual claims. Every saved reference is revalidated before provider calls, after generation and before opening; return/focus checks discard changed source results. Exact quotes alone or valid IDs never establish claim support. Model verification remains fallible.
+
+## Operating limits and diagnostics
+
+At most three normal provider calls: one compatible query embedding and two structured response/verification calls. Absolute ceiling four, 65-second request deadline, 22/18-second generation/verification timeouts, 2,400/700 output-token caps, six short claims / 2,200 total characters, 30 requests per owner/hour. Failed requests and unauthorized source probes do not authorize additional calls. Request IDs prevent duplicate execution; no answer/chat cache or unbounded conversation replay is stored.
+
+`private.twin_usage` stores owner-scoped counts, query-embedding tokens, answer input/output tokens, call counts, latency and coarse failures. On the next request, that owner’s usage records older than 30 days are removed; inactive account metrics may remain longer. Index costs stay in the existing semantic embedding ledger. No private question, note, excerpt or response is written to diagnostics. Real provider billing may exceed recorded tokens when a response is interrupted before usage arrives.
+
+## Database / deployment
+
+Applied migrations dated 20261203 introduce `public.twin_preferences`, private semantic passages/usage, literal preparation/invalidation triggers, owner-scoped consent/status/evidence/retry wrappers, service-only hybrid/selection/processing/linked-reflection RPCs, bounded request claiming and refinements verified during the audit. Existing search, themes, Home connection selection, Bursts, import and reflection storage remain authoritative. Existing scheduled wake is extended, not replaced. Public generated database types are refreshed.
+
+Deployed `twin` and updated `semantic-worker` authenticate internally. User endpoints verify the Supabase session and derive owner from Auth; request bodies cannot provide another owner. Service-only functions are explicitly revoked from public/anon/authenticated, with fixed search paths and owner predicates; privileged retrieval does not rely on RLS to constrain a service role. Narrow authenticated definer wrappers derive `auth.uid()` themselves. Private tables intentionally have RLS with no client policies/privileges. Security advisor notices for those tables and deliberate authenticated definer wrappers were reviewed; existing leaked-password protection remains a project configuration warning.
+
+No client secrets or additional mobile environment variables. Existing server OpenAI/service credentials and semantic-worker secret/Cron are reused. For another environment, apply migrations in order, deploy Twin and semantic-worker, and regenerate public database types. `twin-evaluate` is an operator-only synthetic harness, disabled by default; see evaluation notes before enabling it. It never accepts a real account for backfilling.
+
+## Verification / remaining limits
+
+See [TWIN-AUDIT.md](TWIN-AUDIT.md) and [evaluations/twin-v1-live.json](evaluations/twin-v1-live.json). Repeatable tests are `tests/twin-*.test.mjs`, `supabase/tests/twin_foundation.sql` and `twin_performance.sql` (SQL fixtures roll back). Live evaluation is separate from deterministic tests and used disposable accounts only. The initial seven-capability run returned grounded results in all seven; cross-owner source returned 404, owner override 400, anonymous request 401, disabled processing no provider work. Measured warm questions took 2.4–4.7 seconds; a 500-note / 1,000-passage equal-vector performance fixture took 547.9 ms. That timing tests bounded scanning, not real-world semantic ranking quality.
+
+An initial single-note "recurring" claim was corrected with a distinct-note guard. An initial editor-broadening query lost topic context while indexing was pending; the current draft now seeds both keyword and semantic retrieval and remains separately labeled. A temporary metrics helper could not read the Auth catalog with service-role privileges; corrected to aggregate only the private usage ledger. Later measured bring-together sample: 14 query embedding tokens, 1,688 input / 268 output answer-verification tokens, 3 provider calls. Initial run token totals were not recovered and are not reported as zero.
+
+No Android device/emulator is connected to this development session. Native gestures, keyboard/sheet layout, microphone capture/transcription cleanup and app-return interaction require physical review. Android/iOS bundle exports and automated checks do not substitute for that. Existing automated regression checks pass but are not proof that every historical feature was physically retested. Voice processing reuses the previously working capture server; no new live private audio was sent for this evaluation.
+
+### Android check
+
+1. Save any draft and reload the installed current development app; no new APK. Test both Current and Pencil appearances.
+2. On Home enter a remembered phrase, tap Twin, and explicitly enable Twin/include saved notes if desired. Try a paraphrase, then “the older one” or “only recordings.” Open a source, return, and verify its original text/date.
+3. Ask for useful material for a video. Keep two pieces, find alternatives, then invite an outline. Confirm that sources and generated connective wording are distinct and no note is rewritten.
+4. Open an editor, type a short unsaved addition, open Twin and ask “What was I considering?” Confirm current-draft scope, dismiss and verify writing/cursor. Explicitly Look across my notes and ask for another perspective. A draft is never given a fabricated historical date.
+5. Record a question, stop, edit/review the transcript, then Ask. Confirm there is no new note/attachment from the question. Deny microphone permissions and verify typing still works.
+6. Ask about a nonexistent event, an unknown-date import within a period, and contradictory intentions. Expect cautious/insufficient evidence rather than invented outcomes. Disable Twin/AI context and verify ordinary note capture and search still work.
+7. Change/delete a source from another session while a result is open; returning/opening should reject stale evidence. Try airplane mode, Cancel and Retry; drafts must stay intact.
+
+Commit/push follows Android confirmation and passing checks. Do not force-push or include local environment files.
+
+Final checks: **215 tests, 210 passing / five existing opt-in skips**, lint, TypeScript, Deno, Android/iOS Hermes exports and the four connected SQL suites passed. Final equal-vector 500-note timing was **946.4 ms** after additional freshness/compatibility safeguards. Source-change signals are reused for foreground result invalidation, with a 15-second focused-view fallback and mandatory checks before opening sources. The initial 548 ms timing above is an earlier measurement, not a promise of final latency.
+
+The optional operator evaluation deployment now returns 404 unless `TWIN_EVALUATION_ENABLED=true` is explicitly set server-side; it also requires the existing `x-semantic-secret`. Disable that flag after a bounded run. The synthetic harness and examples are reusable, but do not enable it merely to demonstrate real-account content. All disposable evaluation accounts were removed.
+
+## Question-aware correction — December 3, 2026
+
+The initial V1 response behavior did not meet the user's usefulness expectations. [TWIN-CORRECTION.md](TWIN-CORRECTION.md) supersedes its phrase-based intent routing, always-visible diagnostics, and creative-answer restrictions. Twin now uses a constrained semantic request plan, orders relevant records by reliable dates before limits when requested, reads short current drafts intact, and recognizes natural invitations for new video approaches. Creative proposals need a grounded idea, not literal production instructions in the source. A deterministic, source-validated record identification/quotation is available when model wording is rejected. No note is modified.
+
+Answers lead the view; full excerpts and technical details are expandable. Date limitations concern relevant material and appear only when they affect chronology. The four-call / 65-second operating ceiling remains. The old retrieval RPC contract delegates to the same extended engine; indexing, ownership, consent, source freshness and ordinary search are preserved. See the correction document for final tests, model usage, actual-account smoke metadata and remaining limits. The user subsequently confirmed the corrected experience works fairly well and approved moving on. See the correction record for final verification and confirmation.

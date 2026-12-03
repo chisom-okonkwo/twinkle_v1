@@ -1,0 +1,487 @@
+{
+  "date": "2026-12-03",
+  "synthetic": {
+    "routing": [
+      {
+        "query": "What is the most recent dream I had?",
+        "expected": {
+          "task": "find",
+          "order": "newest",
+          "form": "answer"
+        },
+        "actual": {
+          "task": "find",
+          "search_query": "dream",
+          "order": "newest",
+          "form": "answer",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "Which dream did I record last?",
+        "expected": {
+          "task": "find",
+          "order": "newest",
+          "form": "answer"
+        },
+        "actual": {
+          "task": "find",
+          "search_query": "dream",
+          "order": "newest",
+          "form": "answer",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "Show me my earliest dream record.",
+        "expected": {
+          "task": "find",
+          "order": "oldest",
+          "form": "excerpts"
+        },
+        "actual": {
+          "task": "find",
+          "search_query": "dream",
+          "order": "oldest",
+          "form": "excerpts",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "Give me potential ways I could make this into a video.",
+        "expected": {
+          "task": "shape",
+          "order": "relevance",
+          "form": "ideas"
+        },
+        "actual": {
+          "task": "shape",
+          "search_query": "Collecting ideas and making a small prototype",
+          "order": "relevance",
+          "form": "ideas",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "How could I turn this thought into a short film?",
+        "expected": {
+          "task": "shape",
+          "order": "relevance",
+          "form": "ideas"
+        },
+        "actual": {
+          "task": "shape",
+          "search_query": "Collecting: stop collecting ideas and make a small prototype to test what you learned",
+          "order": "relevance",
+          "form": "ideas",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "Suggest a few angles for a video using this thought.",
+        "expected": {
+          "task": "shape",
+          "order": "relevance",
+          "form": "ideas"
+        },
+        "actual": {
+          "task": "shape",
+          "search_query": "collecting ideas indefinitely; make a small prototype to test learning",
+          "order": "relevance",
+          "form": "ideas",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "Find my outline about photography.",
+        "expected": {
+          "task": "find",
+          "order": "relevance",
+          "form": "excerpts"
+        },
+        "actual": {
+          "task": "find",
+          "search_query": "photography outline",
+          "order": "relevance",
+          "form": "excerpts",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      },
+      {
+        "query": "What was I considering in this note?",
+        "expected": {
+          "task": "understand",
+          "order": "relevance",
+          "form": "answer"
+        },
+        "actual": {
+          "task": "understand",
+          "search_query": "what I was considering",
+          "order": "relevance",
+          "form": "answer",
+          "start": null,
+          "end": null,
+          "method": null,
+          "source": null
+        },
+        "pass": true
+      }
+    ],
+    "checks": [
+      {
+        "name": "latest_sleep_dream_not_newer_ambition",
+        "pass": true,
+        "claims": [
+          {
+            "text": "The latest dated dream record I found describes a quiet lakeside house with a blue door, where you remember listening to rain on the roof. It was recorded on November 29, 2026.",
+            "kind": "interpretation",
+            "evidence": [
+              "newest"
+            ]
+          }
+        ],
+        "sources": [
+          "newest"
+        ]
+      },
+      {
+        "name": "three_specific_video_proposals_without_film_instructions",
+        "pass": true,
+        "claims": [
+          {
+            "text": "**The tutorial-tab loop:** Open with a growing pile of saved links, then cut to the moment of choosing one idea and trying it. Use the contrast to show the shift from collecting toward making a small prototype.",
+            "kind": "suggestion",
+            "evidence": [
+              "d_e753bb1e70cb6cc9_content_0"
+            ]
+          },
+          {
+            "text": "**A one-prototype challenge:** Frame the video around a simple constraint: stop gathering resources and make one tiny test with what you already learned. Show the attempt as it unfolds, keeping the prototype small rather than presenting it as a finished masterpiece.",
+            "kind": "suggestion",
+            "evidence": [
+              "d_e753bb1e70cb6cc9_content_0"
+            ]
+          },
+          {
+            "text": "**A candid voiceover:** Start with the line, “I keep saving ideas and collecting tutorials, but I rarely try anything.” Then narrate one experiment: what you chose to test, what you learned from trying it, and what you might do next. The note supports the setup; the specific experiment would be yours to choose.",
+            "kind": "suggestion",
+            "evidence": [
+              "d_e753bb1e70cb6cc9_content_0"
+            ]
+          }
+        ],
+        "sources": [
+          "d_e753bb1e70cb6cc9_content_0"
+        ]
+      },
+      {
+        "name": "undated_dream_still_useful",
+        "pass": true,
+        "claims": [
+          {
+            "text": "I can’t reliably identify your most recent dream because the only dream record I found is undated: “I dreamed about a lakeside house with a blue door.”",
+            "kind": "interpretation",
+            "evidence": [
+              "undated"
+            ]
+          }
+        ],
+        "sources": [
+          "undated"
+        ]
+      },
+      {
+        "name": "no_evidence_no_fabricated_dream",
+        "pass": true,
+        "claims": [],
+        "sources": []
+      }
+    ],
+    "usage": {
+      "calls": 17,
+      "input_tokens": 10926,
+      "output_tokens": 1007,
+      "elapsed_ms": 17088
+    },
+    "http": [
+      {
+        "scenario": "latest",
+        "http": 200,
+        "task": "find",
+        "order": "newest",
+        "form": "answer",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "The latest dated dream record I found is from November 29, 2026: you dreamed of a quiet lakeside house with a blue door and remembered listening to rain on the roof.",
+            "source_count": 1
+          }
+        ],
+        "source_titles": [
+          "Lakeside dream"
+        ],
+        "latency_ms": 4039
+      },
+      {
+        "scenario": "creative",
+        "http": 200,
+        "task": "shape",
+        "order": "relevance",
+        "form": "ideas",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "suggestion",
+            "text": "1. The tutorial-to-prototype sprint: Open with “What if I stopped saving tutorials and tried one idea instead?” Show a quick sequence of choosing one saved idea, building a deliberately small prototype, and noting what it teaches you. That turns your wish to test what you’ve learned into the video’s structure.",
+            "source_count": 1
+          },
+          {
+            "kind": "suggestion",
+            "text": "2. The collecting-versus-making contrast: Use a split-screen or alternating shots—tabs, bookmarks, and saved ideas on one side; one imperfect thing taking shape on the other. Frame it around the shift from collecting indefinitely to making one small prototype.",
+            "source_count": 1
+          },
+          {
+            "kind": "suggestion",
+            "text": "3. A tiny experiment, not a grand project: Make the video a short build log. State the question you want the prototype to test, show a few key attempts, then end with what the experiment did or didn’t help you learn—without treating it as a finished masterpiece.",
+            "source_count": 1
+          }
+        ],
+        "source_titles": [
+          "Collect less, make something"
+        ],
+        "latency_ms": 4506
+      },
+      {
+        "scenario": "find",
+        "http": 200,
+        "task": "find",
+        "order": "relevance",
+        "form": "answer",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "The closest match is your note that creativity comes from showing up consistently, even when you do not feel inspired; you wanted to make a short video about creative habits.",
+            "source_count": 1
+          },
+          {
+            "kind": "interpretation",
+            "text": "You also wrote that when exhausted, rest helps your creative work more than forcing another practice session, and that consistency needs room for recovery.",
+            "source_count": 1
+          }
+        ],
+        "source_titles": [
+          "Creative practice",
+          "A different approach"
+        ],
+        "latency_ms": 4774
+      },
+      {
+        "scenario": "bring",
+        "http": 200,
+        "task": "bring",
+        "order": "relevance",
+        "form": "answer",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "A key theme is consistency: creative work can come from showing up regularly even when inspiration is absent.",
+            "source_count": 1
+          },
+          {
+            "kind": "interpretation",
+            "text": "That consistency is balanced by recovery. You note that when exhausted, rest can help your creative work more than forcing another session.",
+            "source_count": 1
+          },
+          {
+            "kind": "interpretation",
+            "text": "Taken together, the notes suggest a sustainable practice: keep returning to the work, while making room for rest rather than treating daily effort as absolute.",
+            "source_count": 2
+          }
+        ],
+        "source_titles": [
+          "Creative practice",
+          "A different approach"
+        ],
+        "latency_ms": 5285
+      },
+      {
+        "scenario": "gather",
+        "http": 200,
+        "task": "gather",
+        "order": "relevance",
+        "form": "excerpts",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "“Creativity comes from showing up consistently, even when I do not feel inspired.” The note also says you want to make a short video about the value of creative habits.",
+            "source_count": 1
+          },
+          {
+            "kind": "interpretation",
+            "text": "A useful counterpoint: when you’re exhausted, rest can help your creative work more than forcing another practice session. The note frames recovery as part of consistency.",
+            "source_count": 1
+          }
+        ],
+        "source_titles": [
+          "A different approach",
+          "Creative practice"
+        ],
+        "latency_ms": 4756
+      },
+      {
+        "scenario": "understand",
+        "http": 200,
+        "task": "understand",
+        "order": "relevance",
+        "form": "answer",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "You were considering making a small prototype, but hadn’t decided whether to collaborate.",
+            "source_count": 1
+          }
+        ],
+        "source_titles": [
+          "Atlas plan"
+        ],
+        "latency_ms": 3223
+      },
+      {
+        "scenario": "perspective",
+        "http": 200,
+        "task": "perspective",
+        "order": "relevance",
+        "form": "answer",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "Yes. You first wrote that creativity comes from showing up consistently, even without inspiration. In a later note, you added a counterpoint: when you’re exhausted, rest helps more than forcing a daily session, and consistency needs room for recovery.",
+            "source_count": 2
+          }
+        ],
+        "source_titles": [
+          "A different approach",
+          "Creative practice"
+        ],
+        "latency_ms": 4155
+      },
+      {
+        "scenario": "continue",
+        "http": 200,
+        "task": "continue",
+        "order": "newest",
+        "form": "answer",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "interpretation",
+            "text": "Yes. In the later update, you moved from considering a smaller prototype to intending to test a small solo prototype before considering collaboration. You also noted that you hadn’t launched it yet.",
+            "source_count": 1
+          },
+          {
+            "kind": "interpretation",
+            "text": "That’s where you left it in the latest update I found; the earlier note says you hadn’t decided whether the first version needed collaboration.",
+            "source_count": 2
+          }
+        ],
+        "source_titles": [
+          "Atlas update",
+          "Atlas plan"
+        ],
+        "latency_ms": 4740
+      },
+      {
+        "scenario": "shape",
+        "http": 200,
+        "task": "shape",
+        "order": "relevance",
+        "form": "outline",
+        "status": "answered",
+        "claims": [
+          {
+            "kind": "suggestion",
+            "text": "Opening: Introduce the idea that creativity can grow from showing up consistently, even when inspiration is absent.",
+            "source_count": 1
+          },
+          {
+            "kind": "suggestion",
+            "text": "Middle: Add a counterbalance: consistency does not mean forcing a practice session when exhausted; rest can help creative work, too.",
+            "source_count": 1
+          },
+          {
+            "kind": "suggestion",
+            "text": "Close: Bring the two ideas together—creative habits matter, and making room for recovery can be part of sustaining them.",
+            "source_count": 2
+          }
+        ],
+        "source_titles": [
+          "A different approach",
+          "Creative practice"
+        ],
+        "latency_ms": 4810
+      }
+    ],
+    "security": {
+      "foreign_target": 404,
+      "owner_override": 400,
+      "disabled": 503
+    },
+    "http_usage": {
+      "calls": 34,
+      "requests": 10,
+      "input_tokens": 27180,
+      "output_tokens": 2914,
+      "max_latency_ms": 5145,
+      "embedding_tokens": 21
+    }
+  },
+  "approved_real_query_metadata_only": {
+    "status": "answered",
+    "has_direct_response": true,
+    "has_dated_source": true,
+    "source_count": 1,
+    "scoped_unknown_dates": 0,
+    "usage": {
+      "calls": 4,
+      "input_tokens": 2814,
+      "output_tokens": 259,
+      "embedding_tokens": 1,
+      "elapsed_ms": 5140
+    }
+  },
+  "privacy": "Only the synthetic runs retain sample wording. The approved real-account check retains counts and timing, not note text, answer text, IDs or source dates. No real account backfill or indexing was started."
+}

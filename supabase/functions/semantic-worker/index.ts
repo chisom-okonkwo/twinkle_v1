@@ -1,3 +1,4 @@
+import { indexTwinPassages, runTwinIndex } from "../_shared/twin-index.ts";
 import {
   processSemanticRun,
   semanticAdmin,
@@ -47,6 +48,7 @@ Deno.serve(async (req) => {
         headers: { "Cache-Control": "no-store" },
       });
     }
+    const twin = await semanticRpc(admin, "twin_backlog", {}).catch(() => []) as string[];
     const regular = (await semanticRpc(admin, "semantic_backlog", {})) as {
       user_id: string;
       scope: string;
@@ -62,11 +64,12 @@ Deno.serve(async (req) => {
     ].slice(0, 8);
     EdgeRuntime.waitUntil(
       Promise.all(
-        tasks.map(async (task) => {
+        [...tasks.map(async (task) => {
           const claim = await semanticRpc(admin, "claim_semantic_run", {
             caller_id: task.user_id,
           });
           if (claim.status === "claimed") {
+            await indexTwinPassages(admin,task.user_id,claim.token).catch(()=>{});
             await processSemanticRun(
               admin,
               task.user_id,
@@ -75,7 +78,7 @@ Deno.serve(async (req) => {
               task.home_only,
             );
           }
-        }),
+        }), ...twin.filter(id=>!tasks.some(t=>t.user_id===id)).map(id=>runTwinIndex(admin,id))],
       ).catch(() => {}),
     );
     return Response.json(

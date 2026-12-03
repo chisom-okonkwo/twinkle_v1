@@ -1,3 +1,4 @@
+import { TwinPanel } from '../components/twin-panel';
 import { createThemedStyles, useAppearance } from '../components/design/appearance';
 import { AppBottomNav } from '../components/app-chrome';
 import { PencilLine, SketchOutline } from '../components/design/sketch';
@@ -49,6 +50,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
 
   const insets = useSafeAreaInsets();
   const [draftCreatedAt] = useState(() => new Date().toISOString());
+  const [twinOpen,setTwinOpen]=useState(false);
   const [sheet, setSheet] = useState<'options' | 'photo' | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const pendingSheetAction = useRef<(() => void) | null>(null), detailsReveal = useRef(false), initialStarted = useRef(false);
@@ -315,7 +317,7 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
     <KeyboardAvoidingView style={noteStyles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={editorStyle.topbar}>
         <IconButton name="back" label="Back to notes" style={{ backgroundColor: colors.white }} onPress={back} disabled={Boolean(busy) || captureBusy || sourceBusy} />
-        <View style={{flex:1}}/>{pencil?<IconButton name="more" label="Note options and context" disabled={Boolean(busy)||captureBusy||sourceBusy} onPress={()=>{Keyboard.dismiss();setSheet("options");}}/>:null}
+        <View style={{flex:1}}/><IconButton name="twin" label="Ask Twin about this note" disabled={loading||Boolean(loadError)} onPress={()=>{Keyboard.dismiss();setTwinOpen(true);}}/>{pencil?<IconButton name="more" label="Note options and context" disabled={Boolean(busy)||captureBusy||sourceBusy} onPress={()=>{Keyboard.dismiss();setSheet("options");}}/>:null}
       </View>
       {loading ? <View style={noteStyles.state}><ActivityIndicator accessibilityLabel="Loading note" color={pencil?colors.ink:"#465a39"} /></View>
         : loadError ? <View style={noteStyles.editorBody}>
@@ -385,6 +387,9 @@ function NoteEditor({ userId, id, initialCapture }: { userId: string; id?: strin
         {!pencil?<IconButton name="notes" label="Note details and context" disabled={Boolean(busy) || captureBusy || sourceBusy} onPress={() => { Keyboard.dismiss(); detailsReveal.current = true; setDetailsOpen(value => !value); }} />:null}
       </View></View> : null}
     </KeyboardAvoidingView>{pencil?<AppBottomNav active="Notes"/>:null}
+    <Sheet visible={twinOpen} onClose={()=>setTwinOpen(false)} title="Twin">
+      {twinOpen?<TwinPanel userId={userId} noteId={note?.id} draft={{title,content}} onReturnDraft={()=>setTwinOpen(false)} onOpenNote={target=>{setTwinOpen(false);if(target!==note?.id)setTimeout(()=>router.push({pathname:'/note',params:{id:target}}),250);}} onSettings={()=>{setTwinOpen(false);setTimeout(()=>router.push('/settings'),250);}}/>:null}
+    </Sheet>
     <Sheet visible={Boolean(sheet)} onClose={() => setSheet(null)} onDismiss={() => { const action = pendingSheetAction.current; pendingSheetAction.current = null; action?.(); }} title={sheet === 'photo' ? 'Add a little context' : 'Your note'}>
       {sheet === 'photo' ? <><SheetRow icon="camera" title="Take a photo" onPress={() => closeThen(() => requestMedia('camera'))} /><SheetRow icon="image" title="Choose from photos" onPress={() => closeThen(() => requestMedia('library'))} /></> : <>
         <SheetRow icon="text" title="Note details & context" onPress={() => closeThen(() => { detailsReveal.current = true; setDetailsOpen(true); })} />

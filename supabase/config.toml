@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.note-reflection]
 verify_jwt = false
+
+[functions.twin]
+verify_jwt = false
